@@ -66,6 +66,8 @@ function Widget:SetPoint(...) table.insert(self._points, { ... }) end
 function Widget:ClearAllPoints() self._points = {} end
 function Widget:GetPoint() return "CENTER", nil, "CENTER", 0, 0 end
 function Widget:GetFrameLevel() return 1 end
+function Widget:GetCenter() return self._cx or 0, self._cy or 0 end
+function Widget:GetEffectiveScale() return 1 end
 function Widget:GetVerticalScroll() return self._scroll or 0 end
 function Widget:SetVerticalScroll(v) self._scroll = v end
 function Widget:GetNormalTexture()
@@ -124,6 +126,17 @@ function CreateFrame(kind, name, parent) return newWidget(kind, name, parent) en
 UIParent = newWidget("Frame", "UIParent")
 UIParent._w, UIParent._h = 1920, 1080
 GameTooltip = newWidget("GameTooltip", "GameTooltip")
+Minimap = newWidget("Frame", "Minimap", UIParent)
+Minimap._w, Minimap._h, Minimap._cx, Minimap._cy = 140, 140, 1800, 950
+Stub.cursor = { 0, 0 }
+function GetCursorPosition() return Stub.cursor[1], Stub.cursor[2] end
+
+-- Tooltip lines are recorded so tests can read them.
+Stub.tooltip = {}
+function GameTooltip:SetText(t) Stub.tooltip = { tostring(t) } end
+function GameTooltip:AddLine(t) table.insert(Stub.tooltip, tostring(t)) end
+function GameTooltip:AddDoubleLine(l, r) table.insert(Stub.tooltip, tostring(l) .. " | " .. tostring(r)) end
+function Stub.TooltipText() return table.concat(Stub.tooltip, "\n") end
 UISpecialFrames = {}
 STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
 SlashCmdList = {}

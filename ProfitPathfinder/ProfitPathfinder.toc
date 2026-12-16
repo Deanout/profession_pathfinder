@@ -27,5 +27,6 @@ Engine\Planner.lua
 UI\Kit\Theme.lua
 UI\Kit\Components.lua
 UI\Window.lua
+UI\MinimapButton.lua
 UI\Screens\LegacyBoard.lua
 UI\Screens\Route.lua

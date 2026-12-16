@@ -60,6 +60,7 @@ local ACCOUNT_DEFAULTS = {
   trainer = {},     -- [spellID] = { learn = skill, cost = copper }, seen at a trainer
   characters = {},  -- ["Name-Realm"] = { class, skills = { [profID] = { rank, max } }, known = { [spellID] = true } }
   window = {},
+  minimap = { angle = 200, hide = false },
 }
 
 local CHAR_DEFAULTS = {
@@ -209,8 +210,12 @@ SlashCmdList.PROFITPATHFINDER = function(msg)
     PP:Print("Price data: " .. status.label)
   elseif msg == "route" then
     PP:Toggle("route")
+  elseif msg == "minimap" then
+    local hide = not PP.db.minimap.hide
+    PP.MinimapButton:SetHidden(hide)
+    PP:Print(hide and "Minimap button hidden. /pp minimap to show it again." or "Minimap button shown.")
   elseif msg == "help" then
-    PP:Print("/pp — open/close   /pp route — route planner   /pp status — price sources")
+    PP:Print("/pp - open/close   /pp route - route planner   /pp minimap - show/hide minimap button   /pp status - price sources")
   else
     PP:Toggle()
   end
