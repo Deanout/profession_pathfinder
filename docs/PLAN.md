@@ -95,10 +95,11 @@ Settings live inside the screens where they matter, so there is no settings scre
 
 ## Milestones
 
-1. Pricing adapters ✅ (skeleton), recipe DB for Alchemy + Tailoring, solver, Route screen.
-2. Legacy Board + claim tracking, Shopping + Auctionator export.
-3. Remaining Legacy professions, Market, Data Health.
-4. Briefing, overlays, tooltips, polish.
+1. **MVP (built, untested in game):** recipe data for all 8 professions from the Forever client, pricing
+   adapters, solver + planner, UI kit, Legacy Board, Route.
+2. Shopping (bags/bank subtraction, Auctionator shopping-list export), live route progress polish.
+3. Market and Data Health.
+4. Briefing, profession-window overlay, tooltips, minimap button.
 
 ## Open questions
 

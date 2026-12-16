@@ -21,6 +21,52 @@ See `docs/PLAN.md`.
 - `## AllowLoadGameType: camelot` — WoW Forever's game type. Other Forever addons use it
   (e.g. ForeverFishing).
 
+## Code layout (load order is the .toc order)
+
+```
+ProfitPathfinder/
+  Core.lua             namespace, PP:On/Fire messages, PP:RegisterEvent, saved vars, PP:RunAsync jobs, /pp
+  Data/*.lua           GENERATED (Professions, Recipes, Items) + Index.lua (hand-written lookups)
+  Pricing/Pricing.lua  TSM -> Auctionator -> vendor -> crafted-from-reagents; sale value; freshness
+  State/               Legacy claims (account), character skills/known recipes, merchant + trainer capture
+  Engine/              SkillUp (chance model), Solver (DP route), Planner (cache + async batches)
+  UI/Kit/              Theme tokens + components (RoundRect, Card, Button, Badge, Stat, Toggle, ...)
+  UI/Window.lua        shell: sidebar or compact tabs, header shows the screen's question
+  UI/Screens/          one file per screen; each registers { id, label, glyph, question, Create, OnShow, Layout, Refresh }
+tools/build_data.py    regenerate Data/ from wago.tools DB2 exports for a client build
+tools/make_media.py    regenerate Media/*.tga (rounded corners, icon mask)
+```
+
+- Long work goes through `PP.Planner:Request` / `PP:RunAsync` and calls `PP:Yield()`, so the game never hitches.
+- UI never hard-codes colors or sizes. Use `PP.Theme` tokens.
+- Fonts: Inter (OFL), bundled in `Media/Fonts`. Glyphs known to exist: — → × · ✓ ≈ ⌄ ⚠ ★. Check the font before
+  using other symbols.
+
+## Game data
+
+- wago.tools exports the Forever client's DB2 tables (product `wowf`). Regenerate after a patch with
+  `python3 -I tools/build_data.py --build <version>`. The live version is in `A:\World of Warcraft\.build.info`.
+- Thresholds come from SkillLineAbility: `TrivialSkillLineRankLow` = yellow, `TrivialSkillLineRankHigh` = gray,
+  green = midpoint.
+- Learn level: recipe items carry `RequiredSkillRank`. Trainer learn levels are server-side, so they're estimated as
+  `yellow - min(20, gray - yellow)` (this matches the client's item-taught recipes) and replaced by real values
+  when the player opens a trainer (`PP.db.trainer`).
+- Recipe items are classified by `recipeKind`: white Classic pattern = `vendor` (gold `recipeCost` = BuyPrice),
+  white Forever pattern (item ID >= 200000) = `favor` (Merchant's Favor), green+ = `drop` (AH only).
+  Forever moved most recipes above ~200 onto patterns, so routes depend on these.
+- Not modeled yet: required tools/objects (anvil, rods), Merchant's Favor amounts and reputation requirements
+  (server-side vendor lists).
+
+## Testing
+
+- `python3 tests/run.py [filter]` runs the Lua tests headless under Lua 5.1, the same version WoW uses, via
+  `lupa` (installed in the user site-packages, so no `-I`).
+- `tests/wow_stub.lua` stubs the WoW API. Widgets accept any Capitalized method call; plain fields stay nil.
+  Use `Stub.FireEvent`, `Stub.Drain` (timers + OnUpdate jobs), `Stub.Click`, `Stub.Hover`, `Stub.PriceEverything`.
+- Each `tests/test_*.lua` gets a fresh Lua state with the addon loaded in .toc order. Helpers: `test`, `eq`,
+  `near`, `truthy`, `Boot`, `SolveNow`.
+- Run the tests before every deploy. In game, check with `/pp`, `/pp status` and `/console scriptErrors 1`.
+
 ## Dev loop
 
 - Source lives in `ProfitPathfinder/`. Edit it here, never in the game folder.
