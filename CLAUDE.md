@@ -28,8 +28,10 @@ ProfitPathfinder/
   Core.lua             namespace, PP:On/Fire messages, PP:RegisterEvent, saved vars, PP:RunAsync jobs, /pp
   Data/*.lua           GENERATED (Professions, Recipes, Items) + Index.lua (hand-written lookups)
   Pricing/Pricing.lua  TSM -> Auctionator -> vendor -> crafted-from-reagents; sale value; freshness
-  State/               Legacy claims (account), character skills/known recipes, merchant + trainer capture
-  Engine/              SkillUp (chance model), Solver (DP route), Planner (cache + async batches)
+  State/               Legacy claims (account), character skills/known recipes, merchant + trainer capture,
+                       Activity (per-zone gathering time/nodes/items)
+  Engine/              SkillUp (chance model), Solver (DP route), Planner (cache + async batches, supply
+                       two-pass, CurrentRoute), Gathering (expected gathering), Supply (bags + gathering)
   UI/Kit/              Theme tokens + components (RoundRect, Card, Button, Badge, Stat, Toggle, ...)
   UI/Window.lua        shell: sidebar or compact tabs, header shows the screen's question
   UI/Screens/          one file per screen; each registers { id, label, glyph, question, Create, OnShow, Layout, Refresh }

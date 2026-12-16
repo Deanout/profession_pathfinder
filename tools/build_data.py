@@ -17,7 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(ROOT, "ProfitPathfinder", "Data")
 DEFAULT_BUILD = "1.60.1.71427"
 TABLES = ["SkillLine", "SkillLineAbility", "SpellName", "SpellEffect", "SpellReagents",
-          "SpellCooldowns", "ItemSparse", "Item", "ItemEffect", "ItemXItemEffect"]
+          "SpellCooldowns", "ItemSparse", "Item", "ItemEffect", "ItemXItemEffect", "UiMap"]
 
 # Skill lines we model. legacy=True: awards Legacy Points at 150/225/300 (once per account).
 PROFESSIONS = [
@@ -30,6 +30,75 @@ PROFESSIONS = [
     (185, "cooking", False, "secondary"),
     (129, "firstaid", False, "secondary"),
 ]
+
+# Gathering skills: their materials can lower route costs. (skill line, key)
+GATHERING_SKILLS = [(182, "herbalism"), (186, "mining"), (393, "skinning")]
+
+# Gathering nodes, keyed by the node name GatherMate2 uses. (skill needed, [(item name, avg per node)])
+# Skill requirements are Classic's; average yields are estimates. Both are refined by what the
+# player actually gathers (State/Activity.lua).
+HERB_NODES = {
+    "Peacebloom": (1, [("Peacebloom", 1.7)]),
+    "Silverleaf": (1, [("Silverleaf", 1.7)]),
+    "Earthroot": (15, [("Earthroot", 1.7)]),
+    "Mageroyal": (50, [("Mageroyal", 1.7)]),
+    "Briarthorn": (70, [("Briarthorn", 1.7)]),
+    "Stranglekelp": (85, [("Stranglekelp", 1.7)]),
+    "Bruiseweed": (100, [("Bruiseweed", 1.7)]),
+    "Wild Steelbloom": (115, [("Wild Steelbloom", 1.7)]),
+    "Grave Moss": (120, [("Grave Moss", 1.7)]),
+    "Kingsblood": (125, [("Kingsblood", 1.7)]),
+    "Liferoot": (150, [("Liferoot", 1.7)]),
+    "Fadeleaf": (160, [("Fadeleaf", 1.7)]),
+    "Goldthorn": (170, [("Goldthorn", 1.7)]),
+    "Khadgar's Whisker": (185, [("Khadgar's Whisker", 1.7)]),
+    "Wintersbite": (195, [("Wintersbite", 1.7)]),
+    "Firebloom": (205, [("Firebloom", 1.7)]),
+    "Purple Lotus": (210, [("Purple Lotus", 1.7)]),
+    "Arthas' Tears": (220, [("Arthas' Tears", 1.7)]),
+    "Sungrass": (230, [("Sungrass", 1.7)]),
+    "Blindweed": (235, [("Blindweed", 1.7)]),
+    "Ghost Mushroom": (245, [("Ghost Mushroom", 1.7)]),
+    "Gromsblood": (250, [("Gromsblood", 1.7)]),
+    "Golden Sansam": (260, [("Golden Sansam", 1.7)]),
+    "Dreamfoil": (270, [("Dreamfoil", 1.7)]),
+    "Mountain Silversage": (280, [("Mountain Silversage", 1.7)]),
+    "Plaguebloom": (285, [("Plaguebloom", 1.7)]),
+    "Icecap": (290, [("Icecap", 1.7)]),
+    "Black Lotus": (300, [("Black Lotus", 1.0)]),
+}
+MINE_NODES = {
+    "Copper Vein": (1, [("Copper Ore", 1.8), ("Rough Stone", 0.6)]),
+    "Tin Vein": (65, [("Tin Ore", 1.8), ("Coarse Stone", 0.6)]),
+    "Silver Vein": (75, [("Silver Ore", 1.5)]),
+    "Iron Deposit": (125, [("Iron Ore", 1.8), ("Heavy Stone", 0.6)]),
+    "Gold Vein": (155, [("Gold Ore", 1.5)]),
+    "Mithril Deposit": (175, [("Mithril Ore", 1.8), ("Solid Stone", 0.6)]),
+    "Ooze Covered Mithril Deposit": (175, [("Mithril Ore", 1.8)]),
+    "Truesilver Deposit": (230, [("Truesilver Ore", 1.5)]),
+    "Ooze Covered Truesilver Deposit": (230, [("Truesilver Ore", 1.5)]),
+    "Dark Iron Deposit": (230, [("Dark Iron Ore", 1.8)]),
+    "Small Thorium Vein": (245, [("Thorium Ore", 1.8), ("Dense Stone", 0.6)]),
+    "Ooze Covered Thorium Vein": (245, [("Thorium Ore", 1.8)]),
+    "Rich Thorium Vein": (275, [("Thorium Ore", 3.0), ("Dense Stone", 1.0)]),
+    "Ooze Covered Rich Thorium Vein": (275, [("Thorium Ore", 3.0)]),
+}
+
+# Classic zone level ranges (the client data has none for the old world). Keyed by map name.
+ZONE_LEVELS = {
+    "Elwynn Forest": (1, 10), "Dun Morogh": (1, 10), "Teldrassil": (1, 10), "Durotar": (1, 10),
+    "Mulgore": (1, 10), "Tirisfal Glades": (1, 10), "Westfall": (10, 20), "Loch Modan": (10, 20),
+    "Darkshore": (10, 20), "Silverpine Forest": (10, 20), "The Barrens": (10, 25),
+    "Redridge Mountains": (15, 25), "Stonetalon Mountains": (15, 27), "Ashenvale": (18, 30),
+    "Duskwood": (18, 30), "Wetlands": (20, 30), "Hillsbrad Foothills": (20, 30),
+    "Thousand Needles": (25, 35), "Alterac Mountains": (30, 40), "Arathi Highlands": (30, 40),
+    "Desolace": (30, 40), "Stranglethorn Vale": (30, 45), "Dustwallow Marsh": (35, 45),
+    "Swamp of Sorrows": (35, 45), "Badlands": (35, 45), "Feralas": (40, 50), "Tanaris": (40, 50),
+    "The Hinterlands": (40, 50), "Searing Gorge": (43, 50), "Azshara": (45, 55),
+    "Blasted Lands": (45, 55), "Un'Goro Crater": (48, 55), "Felwood": (48, 55),
+    "Burning Steppes": (50, 58), "Western Plaguelands": (51, 58), "Eastern Plaguelands": (53, 60),
+    "Winterspring": (53, 60), "Silithus": (55, 60), "Deadwind Pass": (55, 60),
+}
 
 # Reagents sold by vendors in Classic (seed list; the addon also learns from merchants it sees).
 VENDOR_SEED = [3371, 3372, 8925, 18256, 2320, 2321, 4291, 8343, 14341, 2880, 3466, 4289, 4340,
@@ -202,6 +271,51 @@ def main():
             parts.append(f"reagents={{{reag}}}")
             f.write(f"  [{spell}] = {{{', '.join(parts)}}},\n")
         f.write("}\n")
+
+    # Gathering ----------------------------------------------------------------
+    item_by_name = {}
+    for item_id, row in items.items():
+        item_by_name.setdefault(row["Display_lang"], int(item_id))  # lowest ID wins: the original item
+    zone_by_name = {}
+    for row in t["UiMap"]:
+        if i(row["Type"]) == 3:
+            zone_by_name.setdefault(row["Name_lang"], i(row["ID"]))
+    problems = []
+    with open(os.path.join(OUT_DIR, "Gathering.lua"), "w", encoding="utf-8") as f:
+        f.write(header + "local _, PP = ...\nPP.Data = PP.Data or {}\n")
+        f.write("PP.Data.GatheringSkills = {\n")
+        for line_id, key in GATHERING_SKILLS:
+            sl = skill_lines[str(line_id)]
+            f.write(f'  {{ id = {line_id}, key = "{key}", name = {lua_str(sl["DisplayName_lang"])}, '
+                    f'icon = {i(sl["SpellIconFileID"])} }},\n')
+        f.write("}\n")
+        f.write("-- [GatherMate2 database][node name] = { skill = needed, items = { {itemID, avg per node}, ... } }\n")
+        f.write("PP.Data.GatherNodes = {\n")
+        for db_name, nodes, prof in (("Herb Gathering", HERB_NODES, "herbalism"), ("Mining", MINE_NODES, "mining")):
+            f.write(f'  [{lua_str(db_name)}] = {{\n')
+            for node, (skill, drops) in sorted(nodes.items()):
+                parts = []
+                for item_name, avg in drops:
+                    item_id = item_by_name.get(item_name)
+                    if not item_id:
+                        problems.append(f"unknown item {item_name!r} for node {node!r}")
+                        continue
+                    used_items.add(item_id)
+                    parts.append(f"{{{item_id}, {avg}}}")
+                f.write(f'    [{lua_str(node)}] = {{ prof = "{prof}", skill = {skill}, items = {{ {", ".join(parts)} }} }},\n')
+            f.write("  },\n")
+        f.write("}\n")
+        f.write("-- [uiMapID] = { name, min, max } character level range (Classic)\n")
+        f.write("PP.Data.Zones = {\n")
+        for name, (lo, hi) in sorted(ZONE_LEVELS.items(), key=lambda kv: kv[1]):
+            map_id = zone_by_name.get(name)
+            if not map_id:
+                problems.append(f"unknown zone {name!r}")
+                continue
+            f.write(f"  [{map_id}] = {{ name = {lua_str(name)}, min = {lo}, max = {hi} }},\n")
+        f.write("}\n")
+    if problems:
+        sys.exit("Data problems:\n  " + "\n  ".join(problems))
 
     with open(os.path.join(OUT_DIR, "Items.lua"), "w", encoding="utf-8") as f:
         f.write(header + "local _, PP = ...\nPP.Data = PP.Data or {}\n")

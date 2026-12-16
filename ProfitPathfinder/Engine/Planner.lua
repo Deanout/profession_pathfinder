@@ -31,13 +31,64 @@ function Planner:Request(jobKey, requests, onDone)
       local k = key(req.prof, req.from, req.target)
       local plan = self.cache[k]
       if not plan then
-        plan = PP.Solver:Solve(req.prof, req.from, req.target, opts)
+        plan = self:SolveWithSupply(req.prof, req.from, req.target, opts)
         if generation == self.generation then self.cache[k] = plan end
       end
       plans[i] = plan
     end
     return plans
   end, onDone)
+end
+
+-- With a supply snapshot: solve at market prices, then discount each reagent by how much of the
+-- route's need you already cover, and solve again so the route leans toward what you have.
+function Planner:SolveWithSupply(profID, from, target, opts)
+  local plan = PP.Solver:Solve(profID, from, target, opts)
+  local supply = opts.supply
+  if not supply or plan.gapAt then return plan end
+  local scale, any = {}, false
+  for itemID, need in pairs(plan.needs) do
+    local have = supply:Total(itemID)
+    if have > 0 then
+      scale[itemID] = math.max(0, 1 - have / need)
+      any = true
+    end
+  end
+  -- Gathered items the first route didn't use may still be worth building around.
+  for itemID in pairs(supply.gather) do
+    if not scale[itemID] then scale[itemID], any = 0.5, true end
+  end
+  if not any then return plan end
+  local scaledOpts = setmetatable({ priceScale = scale }, { __index = opts })
+  local second = PP.Solver:Solve(profID, from, target, scaledOpts)
+  if second.gapAt or second.spend > plan.spend then return plan end
+  return second
+end
+
+local function nextMilestone(from)
+  for _, m in ipairs(PP.Data.LEGACY_MILESTONES) do
+    if m > from then return m end
+  end
+  return PP.Data.MAX_SKILL
+end
+
+-- The route the player is working on: saved choice, else their first Legacy profession, else
+-- Alchemy; target defaults to the next milestone above their skill.
+-- Returns profID, from, target.
+function Planner:CurrentRoute()
+  local route = PP.charDB.route
+  local profID = route.prof
+  if not PP.Data.ProfByID[profID or 0] then
+    profID = nil
+    for _, prof in ipairs(PP.Data.LegacyProfessions()) do
+      if PP.State:Skill(prof.id) then profID = prof.id break end
+    end
+    profID = profID or PP.Data.LegacyProfessions()[1].id
+  end
+  local from = PP.Solver:StartSkill(profID)
+  local target = route.target
+  if not target or target <= from then target = nextMilestone(from) end
+  return profID, from, target
 end
 
 local function invalidate() Planner:Invalidate() end
@@ -48,3 +99,12 @@ PP:On("LEGACY_UPDATED", invalidate)
 PP:On("SETTINGS_CHANGED", invalidate)
 -- Auctionator scans don't announce themselves; re-price whenever the AH closes.
 PP:RegisterEvent("AUCTION_HOUSE_CLOSED", invalidate)
+-- Supply changes: bags (looting, buying) and zone (gathering estimate).
+for _, event in ipairs({ "BAG_UPDATE_DELAYED", "ZONE_CHANGED_NEW_AREA" }) do
+  PP:RegisterEvent(event, function()
+    if PP.db.settings.useSupply then
+      invalidate()
+      PP:Fire("SUPPLY_CHANGED")
+    end
+  end)
+end

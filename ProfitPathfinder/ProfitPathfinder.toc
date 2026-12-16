@@ -15,13 +15,17 @@ Core.lua
 Data\Professions.lua
 Data\Recipes.lua
 Data\Items.lua
+Data\Gathering.lua
 Data\Index.lua
 
 Pricing\Pricing.lua
 State\Legacy.lua
 State\Character.lua
+State\Activity.lua
 Engine\SkillUp.lua
 Engine\Solver.lua
+Engine\Gathering.lua
+Engine\Supply.lua
 Engine\Planner.lua
 
 UI\Kit\Theme.lua
@@ -30,3 +34,4 @@ UI\Window.lua
 UI\MinimapButton.lua
 UI\Screens\LegacyBoard.lua
 UI\Screens\Route.lua
+UI\Screens\Shopping.lua

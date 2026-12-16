@@ -53,11 +53,14 @@ local ACCOUNT_DEFAULTS = {
     vendorRecipes = true,        -- allow patterns sold by vendors (gold or Merchant's Favor)
     includeBuyableRecipes = false, -- allow drop recipes bought on the AH
     workingOvertime = 0,         -- Legacy talent rank 0-5 (+4% skill-up chance per rank)
+    useSupply = true,            -- count bags/bank and expected gathering toward routes
+    gatherHours = 2,             -- hours of questing to expect gathering from
     excluded = {},               -- [spellID] = true
   },
   legacy = {},      -- [profID] = { [150] = { by = "Name-Realm", at = time(), manual = bool } }
   vendor = {},      -- [itemID] = copper per unit, seen at a merchant
   trainer = {},     -- [spellID] = { learn = skill, cost = copper }, seen at a trainer
+  activity = {},    -- [uiMapID] = gathering time/nodes/items (State/Activity.lua)
   characters = {},  -- ["Name-Realm"] = { class, skills = { [profID] = { rank, max } }, known = { [spellID] = true } }
   window = {},
   minimap = { angle = 200, hide = false },
@@ -65,6 +68,7 @@ local ACCOUNT_DEFAULTS = {
 
 local CHAR_DEFAULTS = {
   route = {},       -- { prof = profID, target = 150 }
+  lastZone = nil,   -- last questing zone (uiMapID), for gathering estimates while in town
 }
 
 local function applyDefaults(db, defaults)

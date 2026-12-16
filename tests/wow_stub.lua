@@ -187,3 +187,72 @@ end
 function Stub.ClearPrices()
   Stub.prices, Stub.ages = {}, {}
 end
+
+-- Maps, time, bags, loot ------------------------------------------------------
+-- Stub.map: current uiMapID. Stub.mapInfo[id] = { mapType, parentMapID, name }.
+Stub.map, Stub.mapInfo = 1429, {}
+C_Map = {
+  GetBestMapForUnit = function() return Stub.map end,
+  GetMapInfo = function(id) return Stub.mapInfo[id] or { mapType = 3, parentMapID = 0, name = "Map " .. id } end,
+}
+Stub.now = 1000
+function GetTime() return Stub.now end
+Stub.bags = {}
+function GetItemCount(itemID) return Stub.bags[itemID] or 0 end
+Stub.resting, Stub.afk = false, false
+function IsResting() return Stub.resting end
+function UnitIsAFK() return Stub.afk end
+function UnitIsDeadOrGhost() return false end
+Stub.tickers = {}
+C_Timer.NewTicker = function(_, fn) table.insert(Stub.tickers, fn) return {} end
+function Stub.RunTickers(times)
+  for _ = 1, times or 1 do
+    for _, fn in ipairs(Stub.tickers) do fn() end
+  end
+end
+Stub.spellNames = { [2366] = "Herb Gathering", [2575] = "Mining", [8613] = "Skinning", [133] = "Fireball" }
+function GetSpellInfo(id) return Stub.spellNames[id] end
+-- Stub.loot = { { itemID, qty }, ... } for the open loot window
+Stub.loot = {}
+function GetNumLootItems() return #Stub.loot end
+function GetLootSlotLink(slot) return "|Hitem:" .. Stub.loot[slot][1] .. ":0|h" end
+function GetLootSlotInfo(slot) return 0, "item", Stub.loot[slot][2] end
+function Stub.Gather(spellID, loot)
+  Stub.FireEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "cast", spellID)
+  Stub.loot = loot
+  Stub.FireEvent("LOOT_READY")
+  Stub.loot = {}
+end
+
+-- Libraries: Stub.libs[name] is returned by LibStub(name).
+Stub.libs = {}
+LibStub = function(name) return Stub.libs[name] end
+-- Fake GatherMate2: Stub.UseGatherMate({ ["Herb Gathering"] = { [mapID] = { [name] = count } } })
+function Stub.UseGatherMate(zones)
+  local gm = { gmdbs = {}, reverseNodeIDs = {} }
+  local nextID = 1
+  for dbName, byMap in pairs(zones) do
+    gm.gmdbs[dbName], gm.reverseNodeIDs[dbName] = {}, {}
+    local ids = {}
+    for mapID, nodes in pairs(byMap) do
+      local coords, coord = {}, 0
+      for name, count in pairs(nodes) do
+        if not ids[name] then
+          ids[name] = nextID
+          gm.reverseNodeIDs[dbName][nextID] = name
+          nextID = nextID + 1
+        end
+        for _ = 1, count do coord = coord + 1; coords[coord] = ids[name] end
+      end
+      gm.gmdbs[dbName][mapID] = coords
+    end
+  end
+  Stub.libs["AceAddon-3.0"] = { GetAddon = function(_, name) if name == "GatherMate2" then return gm end end }
+end
+
+-- Auctionator shopping lists
+Stub.shoppingLists = {}
+Auctionator.API.v1.ConvertToSearchString = function(_, term)
+  return '"' .. term.searchString .. '";;;;;;;;;;;;;' .. tostring(term.quantity or "")
+end
+Auctionator.API.v1.CreateShoppingList = function(_, name, terms) Stub.shoppingLists[name] = terms end

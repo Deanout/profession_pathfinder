@@ -73,9 +73,7 @@ end
 
 -- The tooltip's "what's next": the route the Route screen would show, if it's been priced.
 local function nextStepLines(tt)
-  local route = PP.Window.screens.route
-  if not (route and route.Selection) then return end
-  local profID, from, target = route:Selection()
+  local profID, from, target = PP.Planner:CurrentRoute()
   local prof = PP.Data.ProfByID[profID]
   local plan = PP.Planner:Cached(profID, from, target)
   tt:AddLine(" ")

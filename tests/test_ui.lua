@@ -72,7 +72,7 @@ end)
 
 test("toggles and target chips re-plan", function()
   local route = PP.Window.screens.route
-  Stub.Click(route.toggles[4]) -- sell what I craft
+  Stub.Click(route.toggles[5]) -- sell what I craft
   Stub.Drain()
   eq(PP.db.settings.countResale, true)
   Stub.Click(route.targets.buttons[4]) -- 300

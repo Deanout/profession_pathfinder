@@ -44,6 +44,20 @@ for _, prof in ipairs(Data.Professions) do
   end)
 end
 
+-- Gathering skills by name/key/id, and which gathered items each node yields.
+Data.GatherByName, Data.GatherByKey, Data.GatherByID = {}, {}, {}
+for _, skill in ipairs(Data.GatheringSkills) do
+  Data.GatherByName[skill.name] = skill
+  Data.GatherByKey[skill.key] = skill
+  Data.GatherByID[skill.id] = skill
+end
+Data.Gatherable = {} -- [itemID] = "herbalism" | "mining"
+for _, nodes in pairs(Data.GatherNodes) do
+  for _, node in pairs(nodes) do
+    for _, drop in ipairs(node.items) do Data.Gatherable[drop[1]] = node.prof end
+  end
+end
+
 function Data.LegacyProfessions()
   local list = {}
   for _, prof in ipairs(Data.Professions) do

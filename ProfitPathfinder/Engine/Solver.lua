@@ -29,7 +29,9 @@ local function itemUnlock(recipe, opts)
 end
 
 -- opts: { onlyKnown, vendorRecipes, includeBuyable, countResale, bonus,
---         excluded = {[spellID]=true}, known = {[spellID]=true} }
+--         excluded = {[spellID]=true}, known = {[spellID]=true},
+--         supply = Supply snapshot or nil, priceScale = {[itemID]=0..1} or nil }
+-- priceScale discounts items you mostly have or gather, so the route leans toward them.
 local function candidates(prof, opts)
   local list, missing = {}, {}
   local Pricing, State = PP.Pricing, PP.State
@@ -47,11 +49,13 @@ local function candidates(prof, opts)
       end
     end
     if usable then
-      local cost, unpriced = 0, nil
+      local cost, marketCost, unpriced = 0, 0, nil
+      local scale = opts.priceScale
       for _, r in ipairs(recipe.reagents) do
         local price = Pricing:BuyPrice(r[1], prof.id)
         if price then
-          cost = cost + price * r[2]
+          marketCost = marketCost + price * r[2]
+          cost = cost + price * r[2] * (scale and scale[r[1]] or 1)
         else
           unpriced = unpriced or {}
           unpriced[#unpriced + 1] = r[1]
@@ -71,7 +75,7 @@ local function candidates(prof, opts)
         end
         list[#list + 1] = {
           recipe = recipe, learn = learn, learnEstimated = estimated and not known, known = known,
-          cost = cost, resale = resale,
+          cost = cost, marketCost = marketCost, resale = resale,
           stepCost = opts.countResale and (cost - resale) or cost,
           unlockCost = unlockCost, unlockKind = unlockKind,
         }
@@ -169,17 +173,35 @@ function Solver:Solve(profID, fromSkill, target, opts)
     s = nextSkill
   end
 
+  -- Totals. market: everything at current prices. spend: what you'd actually pay, after what
+  -- you have and will gather (equal to market without a supply snapshot).
+  plan.needs = {}
+  plan.market = 0
   for _, seg in ipairs(plan.segments) do
     if seg.kind == "craft" then
       seg.craftCount = math.ceil(seg.crafts - 0.05) -- 3.02 expected crafts -> plan for 3
-      seg.spend = seg.craftCount * seg.cand.cost
+      seg.spend = seg.craftCount * seg.cand.marketCost
       seg.resale = seg.craftCount * seg.cand.resale
-      plan.spend = plan.spend + seg.spend
+      plan.market = plan.market + seg.spend
       plan.resale = plan.resale + seg.resale
       plan.crafts = plan.crafts + seg.craftCount
+      for _, r in ipairs(seg.cand.recipe.reagents) do
+        plan.needs[r[1]] = (plan.needs[r[1]] or 0) + r[2] * seg.craftCount
+      end
     end
   end
-  plan.spend = plan.spend + plan.unlockCost
+  plan.market = plan.market + plan.unlockCost
+  plan.spend = plan.market
+  local supply = opts.supply
+  if supply then
+    plan.supply = supply
+    plan.spend = plan.unlockCost
+    for itemID, need in pairs(plan.needs) do
+      local buy = math.max(0, need - supply:Total(itemID))
+      plan.spend = plan.spend + buy * (PP.Pricing:BuyPrice(itemID, prof.id) or 0)
+    end
+  end
+  plan.covered = plan.market - plan.spend
   plan.net = plan.spend - plan.resale
   return plan
 end
@@ -195,6 +217,9 @@ function Solver:DefaultOptions()
     bonus = PP.SkillUp.Bonus(),
     excluded = settings.excluded,
     known = PP.State:KnownSet(),
+    supply = settings.useSupply and PP.Supply:Snapshot({
+      inventory = true, gathering = true, hours = settings.gatherHours,
+    }) or nil,
   }
 end
 

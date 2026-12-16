@@ -20,7 +20,7 @@ function State:Current()
   return (charRecord())
 end
 
--- { rank = n, max = n } or nil if this character doesn't have the profession.
+-- { rank = n, max = n } or nil if this character doesn't have the profession (or gathering skill).
 function State:Skill(profID)
   return charRecord().skills[profID]
 end
@@ -42,14 +42,16 @@ local function scanSkills()
   if GetNumSkillLines and GetSkillLineInfo then
     for i = 1, GetNumSkillLines() do
       local name, isHeader, _, rank, _, _, maxRank = GetSkillLineInfo(i)
-      local prof = not isHeader and name and PP.Data.ProfByName[name]
+      local prof = not isHeader and name and (PP.Data.ProfByName[name] or PP.Data.GatherByName[name])
       if prof then seen[prof.id] = { rank = rank, max = maxRank } end
     end
   elseif GetProfessions and GetProfessionInfo then
     for _, index in ipairs({ GetProfessions() }) do
       if index then
         local _, _, rank, maxRank, _, _, skillLine = GetProfessionInfo(index)
-        if PP.Data.ProfByID[skillLine] then seen[skillLine] = { rank = rank, max = maxRank } end
+        if PP.Data.ProfByID[skillLine] or PP.Data.GatherByID[skillLine] then
+          seen[skillLine] = { rank = rank, max = maxRank }
+        end
       end
     end
   end

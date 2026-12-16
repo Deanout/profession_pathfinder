@@ -23,13 +23,6 @@ local function changeSetting(key, value)
   PP:Fire("SETTINGS_CHANGED")
 end
 
-local function nextMilestone(from)
-  for _, m in ipairs(PP.Data.LEGACY_MILESTONES) do
-    if m > from then return m end
-  end
-  return PP.Data.MAX_SKILL
-end
-
 local function pct(p)
   return math.floor(p * 100 + 0.5) .. "%"
 end
@@ -75,6 +68,9 @@ function Screen:Create(frame)
     Kit.Toggle(frame, { label = "AH patterns", value = settings().includeBuyableRecipes,
       tooltip = "Allow drop patterns you'd buy on the Auction House. Their current price is added to the route.",
       onChange = function(v) changeSetting("includeBuyableRecipes", v) end }),
+    Kit.Toggle(frame, { label = "Count bags & gathering", value = settings().useSupply,
+      tooltip = "Subtract what's in your bags and bank, and what you'll likely gather while questing (see Shopping), from the cost.",
+      onChange = function(v) changeSetting("useSupply", v) end }),
     Kit.Toggle(frame, { label = "Sell what I craft", value = settings().countResale,
       tooltip = "Choose recipes by cost after selling the results (AH price minus 5% cut, or vendor price). Off: pure reagent cost.",
       onChange = function(v) changeSetting("countResale", v) end }),
@@ -321,19 +317,7 @@ end
 -- Data
 ---------------------------------------------------------------------------
 function Screen:Selection()
-  local route = PP.charDB.route
-  local profID = route.prof
-  if not PP.Data.ProfByID[profID or 0] then
-    profID = nil
-    for _, prof in ipairs(PP.Data.LegacyProfessions()) do
-      if PP.State:Skill(prof.id) then profID = prof.id break end
-    end
-    profID = profID or PP.Data.LegacyProfessions()[1].id
-  end
-  local from = PP.Solver:StartSkill(profID)
-  local target = route.target
-  if not target or target <= from then target = nextMilestone(from) end
-  return profID, from, target
+  return PP.Planner:CurrentRoute()
 end
 
 function Screen:OnShow(args)
@@ -346,6 +330,9 @@ function Screen:OnShow(args)
 end
 
 function Screen:Refresh()
+  for i, key in ipairs({ "onlyKnown", "vendorRecipes", "includeBuyableRecipes", "useSupply", "countResale" }) do
+    self.toggles[i]:SetValue(settings()[key])
+  end
   local profID, from, target = self:Selection()
   self.profSelect:SetValue(profID)
   self.targets:SetValue(target)
@@ -411,8 +398,15 @@ function Screen:Render()
   end
 
   self.scroll:Show()
-  self.stats.spend:Set(PP.FormatMoney(plan.spend, { noCopper = true }),
-    plan.unlockCost > 0 and ("incl. " .. PP.FormatMoney(plan.unlockCost, { noCopper = true }) .. " recipes") or nil)
+  if plan.supply then
+    self.stats.spend:SetLabel("Out of pocket")
+    self.stats.spend:Set(PP.FormatMoney(plan.spend, { noCopper = true }),
+      plan.covered > 0 and ("of " .. PP.FormatMoney(plan.market, { noCopper = true })) or nil)
+  else
+    self.stats.spend:SetLabel("Reagent cost")
+    self.stats.spend:Set(PP.FormatMoney(plan.spend, { noCopper = true }),
+      plan.unlockCost > 0 and ("incl. " .. PP.FormatMoney(plan.unlockCost, { noCopper = true }) .. " patterns") or nil)
+  end
   self.stats.crafts:Set(tostring(plan.crafts), plan.from .. " → " .. plan.target)
   local isLegacy = plan.prof.legacy
   self.stats.points:Set(isLegacy and ("+" .. plan.points) or "—",

@@ -263,7 +263,8 @@ function Window:RequestRefresh()
   end)
 end
 
-for _, msg in ipairs({ "SKILLS_UPDATED", "KNOWN_UPDATED", "TRAINER_UPDATED", "LEGACY_UPDATED", "SETTINGS_CHANGED" }) do
+for _, msg in ipairs({ "SKILLS_UPDATED", "KNOWN_UPDATED", "TRAINER_UPDATED", "LEGACY_UPDATED", "SETTINGS_CHANGED",
+  "SUPPLY_CHANGED", "GATHERED" }) do
   PP:On(msg, function() Window:RequestRefresh() end)
 end
 PP:RegisterEvent("AUCTION_HOUSE_CLOSED", function() Window:RequestRefresh() end)

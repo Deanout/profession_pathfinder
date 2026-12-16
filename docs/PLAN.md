@@ -15,7 +15,7 @@ all-in-one addon. We win by:
 |---|---|---|---|
 | Legacy crafting | Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring | Yes. Milestones at 150/225/300 | Yes |
 | Secondary | Cooking, First Aid, Fishing | Route only. No Legacy value | Yes |
-| Gathering | Mining, Herbalism, Skinning | No | As a material source only (self-gathered materials can cost 0) |
+| Gathering | Mining, Herbalism, Skinning | No | Material source: what you'll gather while questing lowers out-of-pocket cost |
 
 **Legacy rule:** 1 point per milestone, paid **once per account**. That makes the key metric
 *gold per unclaimed Legacy Point*. A profession whose 150 milestone you already claimed on another
@@ -38,10 +38,14 @@ character shows that milestone as "claimed". Its route cost then counts only tow
    - One-time costs in their own column: trainer fee, recipe in gold, recipe in **Merchant's Favor**.
    - The route updates live from skill-up events.
    - You can lock or exclude recipes, and choose "Recipes I know only".
-4. **Shopping.** "What do I buy, and where?"
-   - Reagents left to buy, after subtracting bags and bank.
-   - Grouped as AH / vendor / gather / Favor.
-   - Export to an Auctionator shopping list.
+4. **Shopping.** "What do I need to buy, and where?" *(built)*
+   - Reagents left to buy, after subtracting bags/bank and expected gathering.
+   - Grouped as AH / vendor / craft-it-yourself / covered / unpriced. Intermediates you can craft cheaper
+     (bolts) are expanded into raw materials.
+   - Gathering card: zone and level range, "questing for 1/2/4/8h", the items you'll likely gather, how
+     the estimate was made, a better zone for your level when one exists, or, with no gathering
+     skill, how much Herbalism/Mining would cover.
+   - Export to an Auctionator shopping list (updates the "Profit Pathfinder" list in place).
 5. **Market.** "What can I make money on at this skill?"
    - Bracket filter.
    - Profit after AH cut. Liquidity signal from TSM sale rate if TSM is installed, otherwise from
@@ -49,11 +53,21 @@ character shows that milestone as "claimed". Its route cost then counts only tow
 6. **Data Health.** "Can I trust these numbers?"
    - Source order, scan age, list of unpriced items, and an "Auctionator search these" button.
    - Warning badges in the other screens link here.
+7. **Farm.** "Where should I farm for gold?" *(roadmap)*
+   - Gold per hour from killing mobs, measured as you play: per zone and per mob type, from
+     looted coin + items valued at AH (after cut) or vendor price, over active time in the zone.
+   - Ranked list: "Best farms you've done", plus "Unproven" spots with too little data to trust.
+   - Per spot: gold/hour, kills/hour, top drops by value, and how that splits between coin, vendor
+     trash and AH items (AH items take time to sell, so show both "instant" and "if sold" gold/hour).
+   - Skinning/gathering on the same mobs counts toward the spot. Uses the same per-zone activity
+     log as gathering (State/Activity.lua), extended with mob kills, looted coin, and time in combat.
+   - Level-aware: hide spots far below your level (gray mobs, low drops) or far above it.
 
 Settings live inside the screens where they matter, so there is no settings screen:
 - "Working Overtime" rank (0–5). It feeds the skill-up chance.
-- "Count gathered materials as free."
-- "Count resale value."
+- "Count bags & gathering" (Route and Shopping), plus questing hours (Shopping).
+- "Sell what I craft" (resale value).
+- Pattern sources: vendor & Favor patterns, AH patterns.
 
 ## In-game touches outside the main window
 
@@ -71,16 +85,22 @@ Settings live inside the screens where they matter, so there is no settings scre
     multiplicative is to be verified.
 - **Solver:** dynamic programming over skill points 1..300. A step's cost is the expected reagent
   cost minus resale value (if enabled), plus one-time unlock costs.
-- **Price of an item:** min(AH, vendor, craft-from-subcomponents, 0 if self-gathered and enabled).
+- **Price of an item:** min(AH, vendor, craft-from-subcomponents).
+- **Supply:** bags/bank + expected gathering. The route is solved at market prices, then re-solved
+  with each reagent discounted by the share of its need you already cover, so it leans toward what
+  you have. Out-of-pocket = patterns + what's still left to buy; market value is shown alongside.
+- **Gathering estimate:** until you have history in a zone, it uses GatherMate2's node mix for that
+  zone (filtered by your skill) at ~15 nodes/hour (shared 60/40 when you have Herbalism and Mining),
+  times a per-node yield. Your own tracked rate (items/hour of active time there) takes over linearly
+  over your first hour in the zone. Skinning has no prior; it comes only from history.
 - Calculation runs in coroutines spread across frames.
 
 ## Data
 
-- Recipe DB: Forever has about 900 new recipes, so Classic data is not enough. Plan:
-  1. Generate `Data/Recipes.lua` from ProfessionDB/LibProfessionDB (MIT). Contents: spellID, item,
-     reagents, and the orange/yellow/green/gray thresholds.
-  2. Check the data in game: scan the trade skill window, and diff it against the DB with a
-     `/pp verify` command.
+- Recipe DB: generated from the Forever client's own tables (wago.tools), see CLAUDE.md. Still to do:
+  a `/pp verify` command that diffs the trade skill window's difficulty colors against the data.
+- Gathering: node table (skill, items, yields) and Classic zone level ranges, resolved against client
+  data at generation time. Node density per zone comes from GatherMate2 at runtime.
 - Account-wide save data: price cache, Legacy milestone claims, settings.
 - Per-character save data: professions, route progress.
 
@@ -97,12 +117,17 @@ Settings live inside the screens where they matter, so there is no settings scre
 
 1. **MVP (built, untested in game):** recipe data for all 8 professions from the Forever client, pricing
    adapters, solver + planner, UI kit, Legacy Board, Route.
-2. Shopping (bags/bank subtraction, Auctionator shopping-list export), live route progress polish.
+2. **Shopping + gathering (built, untested in game):** bags/bank + expected-gathering supply, gathering
+   tracker, zone/level suggestions, Auctionator export. Minimap button and broker launcher.
 3. Market and Data Health.
-4. Briefing, profession-window overlay, tooltips, minimap button.
+4. Farm: gold/hour from mob kills (see screen 7). Start by logging kills/coin/loot per zone so the
+   data already exists when the screen ships.
+5. Briefing, profession-window overlay, item tooltips.
 
 ## Open questions
 
 - In-game check: does Forever change skill-up colors or chances compared with Classic?
 - Can claimed Legacy milestones be read through an API, or must we track them ourselves?
-- Where is the ProfessionDB/LibProfessionDB source repo, and is its license MIT throughout?
+- Gathering: confirm Classic skill requirements and per-node yields still hold in Forever, and whether
+  Forever adds new nodes (unknown GatherMate2 node names are currently ignored).
+- Bank counts: does `GetItemCount(id, true)` include the bank when you're away from it in this client?
