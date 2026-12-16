@@ -31,7 +31,8 @@ ProfitPathfinder/
   State/               Legacy claims (account), character skills/known recipes, merchant + trainer capture,
                        Activity (per-zone gathering time/nodes/items)
   Engine/              SkillUp (chance model), Solver (DP route), Planner (cache + async batches, supply
-                       two-pass, CurrentRoute), Gathering (expected gathering), Supply (bags + gathering)
+                       two-pass, CurrentRoute), Gathering (expected gathering), Supply (bags + gathering),
+                       Profit (per-craft profit, best-by-skill, jumps)
   UI/Kit/              Theme tokens + components (RoundRect, Card, Button, Badge, Stat, Toggle, ...)
   UI/Window.lua        shell: sidebar or compact tabs, header shows the screen's question
   UI/Screens/          one file per screen; each registers { id, label, glyph, question, Create, OnShow, Layout, Refresh }
@@ -41,7 +42,7 @@ tools/make_media.py    regenerate Media/*.tga (rounded corners, icon mask)
 
 - Long work goes through `PP.Planner:Request` / `PP:RunAsync` and calls `PP:Yield()`, so the game never hitches.
 - UI never hard-codes colors or sizes. Use `PP.Theme` tokens.
-- Fonts: Inter (OFL), bundled in `Media/Fonts`. Glyphs known to exist: — → × · ✓ ≈ ⌄ ⚠ ★. Check the font before
+- Fonts: Inter (OFL), bundled in `Media/Fonts`. Glyphs known to exist: — → × · ✓ ✗ ≈ ⌄ ⚠ ★ ↑ ◇ ● ○ …. Check the font before
   using other symbols.
 
 ## Game data

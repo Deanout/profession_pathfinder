@@ -7,6 +7,7 @@ local C = T.color
 local Screen = {
   id = "legacy",
   label = "Legacy Board",
+  short = "Legacy",
   glyph = "★",
   question = "Which Legacy Points are cheapest to claim?",
 }

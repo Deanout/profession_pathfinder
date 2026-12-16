@@ -157,13 +157,15 @@ function Window:Build()
     tt:SetText(s.label, 1, 1, 1)
     if s.source then tt:AddLine("Source: " .. s.source, 0.8, 0.8, 0.8) end
     if s.detail then tt:AddLine(s.detail, 0.8, 0.8, 0.8, true) end
+    tt:AddLine("Click for Data Health.", 0.6, 0.6, 0.6)
   end)
+  self.status:SetScript("OnMouseUp", function() self:Open("health") end)
   self.question:SetPoint("RIGHT", self.status, "LEFT", -12, 0)
 
   -- Compact tabs (replace the sidebar on narrow windows)
   local items = {}
   for _, id in ipairs(self.order) do
-    items[#items + 1] = { value = id, label = self.screens[id].label }
+    items[#items + 1] = { value = id, label = self.screens[id].short or self.screens[id].label }
   end
   self.tabs = Kit.Segmented(header, { items = items, onChange = function(id) self:Open(id) end })
 

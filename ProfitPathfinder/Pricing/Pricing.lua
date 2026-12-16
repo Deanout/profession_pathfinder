@@ -118,6 +118,14 @@ function Pricing:AgeDays(itemID)
   return ok and days or nil
 end
 
+-- TSM's region sale rate (0..1: share of listings that sell), or nil without TSM.
+-- Custom prices come back as whole copper, so scale the rate up and back down.
+function Pricing:SaleRate(itemID)
+  if not tsm() then return nil end
+  local ok, value = pcall(TSM_API.GetCustomPriceValue, "DBRegionSaleRate * 1000", "i:" .. itemID)
+  return ok and value and value / 1000 or nil
+end
+
 function Pricing:HasAuctionSource()
   for _, source in ipairs(AH_SOURCES) do
     if source.available() then return true end

@@ -46,14 +46,21 @@ character shows that milestone as "claimed". Its route cost then counts only tow
      the estimate was made, a better zone for your level when one exists, or, with no gathering
      skill, how much Herbalism/Mining would cover.
    - Export to an Auctionator shopping list (updates the "Profit Pathfinder" list in place).
-5. **Market.** "What can I make money on at this skill?"
-   - Bracket filter.
-   - Profit after AH cut. Liquidity signal from TSM sale rate if TSM is installed, otherwise from
-     Auctionator's price history.
-6. **Data Health.** "Can I trust these numbers?"
-   - Source order, scan age, list of unpriced items, and an "Auctionator search these" button.
-   - Warning badges in the other screens link here.
-7. **Farm.** "Where should I farm for gold?" *(roadmap)*
+5. **Market.** "Which profession pays best at each skill level?" *(built)*
+   - Every profession × "by 75/150/225/300": best profit per craft among recipes you could get by then.
+     A hero card names the best profession at 300. Clicking a cell opens Profit for that profession.
+6. **Profit.** "What can I craft for profit?" *(built)*
+   - One profession: a bar chart of best profit per craft by 25-skill bracket, "best at your skill"
+     and "next jump at N", then the crafts. Filters: Make now / Learnable / Any skill. Sorted by
+     profit, margin or "sells well".
+   - Profit after the 5% AH cut. Liquidity signal: TSM region sale rate if TSM is installed, otherwise
+     how many days since Auctionator saw it listed.
+7. **Data Health.** "Can I trust these numbers?" *(built)*
+   - Checks with status, what each means, and the fix: price source + scan age, unpriced items
+     (with an Auctionator search button while the AH is open), recipe data vs client build, known
+     recipes and estimated learn levels per profession, vendor prices, gathering history.
+   - The header's freshness badge links here.
+8. **Farm.** "Where should I farm for gold?" *(roadmap)*
    - Gold per hour from killing mobs, measured as you play: per zone and per mob type, from
      looted coin + items valued at AH (after cut) or vendor price, over active time in the zone.
    - Ranked list: "Best farms you've done", plus "Unproven" spots with too little data to trust.
@@ -119,8 +126,8 @@ Settings live inside the screens where they matter, so there is no settings scre
    adapters, solver + planner, UI kit, Legacy Board, Route.
 2. **Shopping + gathering (built, untested in game):** bags/bank + expected-gathering supply, gathering
    tracker, zone/level suggestions, Auctionator export. Minimap button and broker launcher.
-3. Market and Data Health.
-4. Farm: gold/hour from mob kills (see screen 7). Start by logging kills/coin/loot per zone so the
+3. **Market, Profit and Data Health (built, untested in game).**
+4. Farm: gold/hour from mob kills (see screen 8). Start by logging kills/coin/loot per zone so the
    data already exists when the screen ships.
 5. Briefing, profession-window overlay, item tooltips.
 

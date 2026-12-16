@@ -28,6 +28,8 @@ local function itemUnlock(recipe, opts)
   end
 end
 
+Solver.ItemUnlock = itemUnlock
+
 -- opts: { onlyKnown, vendorRecipes, includeBuyable, countResale, bonus,
 --         excluded = {[spellID]=true}, known = {[spellID]=true},
 --         supply = Supply snapshot or nil, priceScale = {[itemID]=0..1} or nil }

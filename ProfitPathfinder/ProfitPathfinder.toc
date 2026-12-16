@@ -26,6 +26,7 @@ Engine\SkillUp.lua
 Engine\Solver.lua
 Engine\Gathering.lua
 Engine\Supply.lua
+Engine\Profit.lua
 Engine\Planner.lua
 
 UI\Kit\Theme.lua
@@ -35,3 +36,6 @@ UI\MinimapButton.lua
 UI\Screens\LegacyBoard.lua
 UI\Screens\Route.lua
 UI\Screens\Shopping.lua
+UI\Screens\Profit.lua
+UI\Screens\Market.lua
+UI\Screens\Health.lua

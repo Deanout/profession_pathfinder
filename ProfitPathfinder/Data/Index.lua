@@ -1,5 +1,6 @@
 -- Lookup tables built once over the generated data.
 local _, PP = ...
+PP.Data.MAX_SKILL = 300
 local Data = PP.Data
 
 Data.LEGACY_MILESTONES = { 150, 225, 300 }
