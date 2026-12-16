@@ -158,10 +158,32 @@ tinsert, tremove = table.insert, table.remove
 function BreakUpLargeNumbers(n) return tostring(n) end
 function IsModifiedClick() return false end
 function GetRealmName() return "Realm" end
-function UnitName() return "Tester" end
+-- Stub.units[unit] = { guid, name, level, dead, controlled } for "target", "mouseover", ...
+Stub.units = {}
+function UnitName(unit)
+  local u = unit and Stub.units[unit]
+  if u then return u.name end
+  return "Tester"
+end
+function UnitGUID(unit) return Stub.units[unit] and Stub.units[unit].guid end
+function UnitIsDead(unit) return Stub.units[unit] and Stub.units[unit].dead or false end
+function UnitPlayerControlled(unit) return Stub.units[unit] and Stub.units[unit].controlled or false end
+Stub.inCombat = false
+function UnitAffectingCombat() return Stub.inCombat end
 function UnitClass() return "Mage", "MAGE" end
-function UnitLevel() return 60 end
-function GetItemInfo() return nil end
+Stub.level = 60
+function UnitLevel(unit)
+  local u = unit and Stub.units[unit]
+  if u then return u.level end
+  return Stub.level
+end
+-- Stub.itemInfo[itemID] = { name, quality, sell, bind }
+Stub.itemInfo = {}
+function GetItemInfo(itemID)
+  local i = Stub.itemInfo[itemID]
+  if not i then return nil end
+  return i.name, nil, i.quality, nil, nil, nil, nil, nil, nil, nil, i.sell, nil, nil, i.bind
+end
 
 -- Skills: Stub.skills = { { name = "Tailoring", rank = 112, max = 150 }, ... }
 function GetNumSkillLines() return #Stub.skills end
@@ -256,3 +278,35 @@ Auctionator.API.v1.ConvertToSearchString = function(_, term)
   return '"' .. term.searchString .. '";;;;;;;;;;;;;' .. tostring(term.quantity or "")
 end
 Auctionator.API.v1.CreateShoppingList = function(_, name, terms) Stub.shoppingLists[name] = terms end
+
+-- Combat log, money and mob loot ---------------------------------------------
+Stub.money = 0
+function GetMoney() return Stub.money end
+Stub.combatEvent = {}
+function CombatLogGetCurrentEventInfo() return unpack(Stub.combatEvent) end
+function IsFishingLoot() return Stub.fishing or false end
+Stub.lootSource = nil -- guid returned by GetLootSourceInfo(1); nil = API missing info
+function GetLootSourceInfo() return Stub.lootSource end
+
+function Stub.MobGUID(npcID, spawn) return "Creature-0-1-2-3-" .. npcID .. "-" .. (spawn or 1) end
+
+-- You (flags 0x511: mine, friendly, player) kill a mob.
+function Stub.Kill(guid, name, flags)
+  Stub.combatEvent = { 0, "PARTY_KILL", false, "Player-1", "Tester", flags or 0x511, 0, guid, name, 0xa48, 0 }
+  Stub.FireEvent("COMBAT_LOG_EVENT_UNFILTERED")
+end
+
+-- Loot a corpse: items { {itemID, qty} }, coin in copper. Fires LOOT_READY twice like the client.
+function Stub.LootCorpse(guid, items, coin)
+  Stub.lootSource = guid
+  Stub.loot = items or {}
+  Stub.FireEvent("LOOT_READY")
+  Stub.FireEvent("LOOT_READY")
+  if coin and coin > 0 then
+    Stub.money = Stub.money + coin
+    Stub.FireEvent("PLAYER_MONEY")
+  end
+  Stub.loot = {}
+  Stub.FireEvent("LOOT_CLOSED")
+  Stub.lootSource = nil
+end

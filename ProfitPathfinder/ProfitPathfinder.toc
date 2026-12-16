@@ -22,11 +22,13 @@ Pricing\Pricing.lua
 State\Legacy.lua
 State\Character.lua
 State\Activity.lua
+State\Farm.lua
 Engine\SkillUp.lua
 Engine\Solver.lua
 Engine\Gathering.lua
 Engine\Supply.lua
 Engine\Profit.lua
+Engine\Farm.lua
 Engine\Planner.lua
 
 UI\Kit\Theme.lua
@@ -38,4 +40,5 @@ UI\Screens\Route.lua
 UI\Screens\Shopping.lua
 UI\Screens\Profit.lua
 UI\Screens\Market.lua
+UI\Screens\Farm.lua
 UI\Screens\Health.lua

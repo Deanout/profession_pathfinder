@@ -149,6 +149,16 @@ function Screen.Checks(unpriced)
         or "Install GatherMate2 for estimates in zones you haven't gathered in yet." })
   end
 
+  -- Farm log
+  local farmSeconds, kills, zones = PP.Farm:Totals()
+  if kills == 0 then
+    add({ status = "info", title = "Farm: no kills logged yet",
+      detail = "Kills, coin and loot are logged as you play. The Farm screen ranks spots once you have a few minutes in a zone." })
+  else
+    add({ status = "ok", title = string.format("Farm: %d kills over %.1f h in %d zone%s", kills, farmSeconds / 3600,
+      zones, zones == 1 and "" or "s"), detail = "Drops are valued at today's prices, so gold per hour follows the market." })
+  end
+
   -- Model assumptions worth knowing
   add({ status = "info", title = "Skill-up chances use the Classic formula",
     detail = "Orange always skills up; yellow to gray falls off linearly. Forever's exact odds aren't published." })

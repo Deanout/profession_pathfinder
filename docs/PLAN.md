@@ -60,7 +60,7 @@ character shows that milestone as "claimed". Its route cost then counts only tow
      (with an Auctionator search button while the AH is open), recipe data vs client build, known
      recipes and estimated learn levels per profession, vendor prices, gathering history.
    - The header's freshness badge links here.
-8. **Farm.** "Where should I farm for gold?" *(roadmap)*
+8. **Farm.** "Where should I farm for gold?" *(built)*
    - Gold per hour from killing mobs, measured as you play: per zone and per mob type, from
      looted coin + items valued at AH (after cut) or vendor price, over active time in the zone.
    - Ranked list: "Best farms you've done", plus "Unproven" spots with too little data to trust.
@@ -69,6 +69,10 @@ character shows that milestone as "claimed". Its route cost then counts only tow
    - Skinning/gathering on the same mobs counts toward the spot. Uses the same per-zone activity
      log as gathering (State/Activity.lua), extended with mob kills, looted coin, and time in combat.
    - Level-aware: hide spots far below your level (gray mobs, low drops) or far above it.
+   - As built: zones ranked by gold/hour (click one for its mob types), "If sold" / "Instant" switch,
+     "All levels" toggle. Proven = 15 min and 20 kills. Farming time = active time within 2 min of your
+     last kill in that zone. Coin = change in your money while a corpse's loot window is open.
+     Only your own and your pet's killing blows count (solo farming); group kills are a known gap.
 
 Settings live inside the screens where they matter, so there is no settings screen:
 - "Working Overtime" rank (0–5). It feeds the skill-up chance.
@@ -127,8 +131,7 @@ Settings live inside the screens where they matter, so there is no settings scre
 2. **Shopping + gathering (built, untested in game):** bags/bank + expected-gathering supply, gathering
    tracker, zone/level suggestions, Auctionator export. Minimap button and broker launcher.
 3. **Market, Profit and Data Health (built, untested in game).**
-4. Farm: gold/hour from mob kills (see screen 8). Start by logging kills/coin/loot per zone so the
-   data already exists when the screen ships.
+4. **Farm (built, untested in game):** kill/coin/loot logging per zone and mob, gold/hour screen (see screen 8).
 5. Briefing, profession-window overlay, item tooltips.
 
 ## Open questions
@@ -137,4 +140,6 @@ Settings live inside the screens where they matter, so there is no settings scre
 - Can claimed Legacy milestones be read through an API, or must we track them ourselves?
 - Gathering: confirm Classic skill requirements and per-node yields still hold in Forever, and whether
   Forever adds new nodes (unknown GatherMate2 node names are currently ignored).
+- Farm: does Forever's combat log report PARTY_KILL with the "mine" flag, and does
+  `GetLootSourceInfo` exist? Without it, loot is matched to your targeted/moused-over corpse or your last kill.
 - Bank counts: does `GetItemCount(id, true)` include the bank when you're away from it in this client?

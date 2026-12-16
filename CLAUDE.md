@@ -29,10 +29,10 @@ ProfitPathfinder/
   Data/*.lua           GENERATED (Professions, Recipes, Items) + Index.lua (hand-written lookups)
   Pricing/Pricing.lua  TSM -> Auctionator -> vendor -> crafted-from-reagents; sale value; freshness
   State/               Legacy claims (account), character skills/known recipes, merchant + trainer capture,
-                       Activity (per-zone gathering time/nodes/items)
+                       Activity (per-zone gathering time/nodes/items), Farm (mob kills/coin/loot per zone)
   Engine/              SkillUp (chance model), Solver (DP route), Planner (cache + async batches, supply
                        two-pass, CurrentRoute), Gathering (expected gathering), Supply (bags + gathering),
-                       Profit (per-craft profit, best-by-skill, jumps)
+                       Profit (per-craft profit, best-by-skill, jumps), Farm (gold/hour spots)
   UI/Kit/              Theme tokens + components (RoundRect, Card, Button, Badge, Stat, Toggle, ...)
   UI/Window.lua        shell: sidebar or compact tabs, header shows the screen's question
   UI/Screens/          one file per screen; each registers { id, label, glyph, question, Create, OnShow, Layout, Refresh }
@@ -42,7 +42,7 @@ tools/make_media.py    regenerate Media/*.tga (rounded corners, icon mask)
 
 - Long work goes through `PP.Planner:Request` / `PP:RunAsync` and calls `PP:Yield()`, so the game never hitches.
 - UI never hard-codes colors or sizes. Use `PP.Theme` tokens.
-- Fonts: Inter (OFL), bundled in `Media/Fonts`. Glyphs known to exist: — → × · ✓ ✗ ≈ ⌄ ⚠ ★ ↑ ◇ ● ○ …. Check the font before
+- Fonts: Inter (OFL), bundled in `Media/Fonts`. Glyphs known to exist: — → × · ✓ ✗ ≈ ⌄ ⚠ ★ ↑ ◇ ◆ ● ○ …. Check the font before
   using other symbols.
 
 ## Game data
@@ -65,7 +65,8 @@ tools/make_media.py    regenerate Media/*.tga (rounded corners, icon mask)
 - `python3 tests/run.py [filter]` runs the Lua tests headless under Lua 5.1, the same version WoW uses, via
   `lupa` (installed in the user site-packages, so no `-I`).
 - `tests/wow_stub.lua` stubs the WoW API. Widgets accept any Capitalized method call; plain fields stay nil.
-  Use `Stub.FireEvent`, `Stub.Drain` (timers + OnUpdate jobs), `Stub.Click`, `Stub.Hover`, `Stub.PriceEverything`.
+  Use `Stub.FireEvent`, `Stub.Drain` (timers + OnUpdate jobs), `Stub.Click`, `Stub.Hover`, `Stub.PriceEverything`,
+  and for farming `Stub.Kill`, `Stub.LootCorpse`, `Stub.MobGUID`, `Stub.units`, `Stub.itemInfo`.
 - Each `tests/test_*.lua` gets a fresh Lua state with the addon loaded in .toc order. Helpers: `test`, `eq`,
   `near`, `truthy`, `Boot`, `SolveNow`.
 - Run the tests before every deploy. In game, check with `/pp`, `/pp status` and `/console scriptErrors 1`.

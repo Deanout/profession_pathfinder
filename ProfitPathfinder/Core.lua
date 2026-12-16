@@ -61,6 +61,7 @@ local ACCOUNT_DEFAULTS = {
   vendor = {},      -- [itemID] = copper per unit, seen at a merchant
   trainer = {},     -- [spellID] = { learn = skill, cost = copper }, seen at a trainer
   activity = {},    -- [uiMapID] = gathering time/nodes/items (State/Activity.lua)
+  farm = { zones = {}, mobs = {}, items = {} }, -- mob kills, coin and loot per zone (State/Farm.lua)
   characters = {},  -- ["Name-Realm"] = { class, skills = { [profID] = { rank, max } }, known = { [spellID] = true } }
   window = {},
   minimap = { angle = 200, hide = false },

@@ -59,6 +59,7 @@ function Activity:Tick(seconds)
   local mapID = self:CurrentMap()
   if not mapID then return end
   if PP.Data.Zones[mapID] then PP.charDB.lastZone = mapID end
+  PP:Fire("ACTIVE_TICK", mapID, seconds) -- Farm counts its time from this
   local skills = self:GatherSkills()
   if not next(skills) then return end
   local zone = self:Zone(mapID)
@@ -83,6 +84,8 @@ end
 -- Events
 ---------------------------------------------------------------------------
 local pending -- { prof, at }
+-- Activity.gatherLoot: the gathering profession whose loot window is open (nil otherwise), so mob
+-- loot tracking (State/Farm.lua) skips nodes and skinned corpses.
 
 PP:RegisterEvent("UNIT_SPELLCAST_SUCCEEDED", function(unit, _, spellID)
   if unit ~= "player" then return end
@@ -94,6 +97,7 @@ PP:RegisterEvent("LOOT_READY", function()
   if not pending or GetTime() - pending.at > LOOT_WINDOW then return end
   local prof = pending.prof
   pending = nil -- one node per cast; LOOT_READY can fire twice
+  Activity.gatherLoot = prof
   local loot = {}
   for slot = 1, (GetNumLootItems and GetNumLootItems() or 0) do
     local link = GetLootSlotLink(slot)
@@ -106,6 +110,8 @@ PP:RegisterEvent("LOOT_READY", function()
   local mapID = Activity:CurrentMap()
   if mapID and next(loot) then Activity:RecordGather(prof, mapID, loot) end
 end)
+
+PP:RegisterEvent("LOOT_CLOSED", function() Activity.gatherLoot = nil end)
 
 PP:On("LOGIN", function()
   PP.db.activity = PP.db.activity or {}
