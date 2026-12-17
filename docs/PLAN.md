@@ -36,6 +36,8 @@ character shows that milestone as "claimed". Its route cost then counts only tow
    - Segments: recipe, number of crafts, and cost per point. The probability model also produces a
      90%-confidence buffer.
    - One-time costs in their own column: trainer fee, recipe in gold, recipe in **Merchant's Favor**.
+   - Money summary: out of pocket, and the result if you sell what you craft ("Profit if you sell +4g:
+     spend 5g → sell for 9g", or "Net cost if you sell"), with a spend/sell/net tooltip.
    - The route updates live from skill-up events.
    - You can lock or exclude recipes, and choose "Recipes I know only".
 4. **Shopping.** "What do I need to buy, and where?" *(built)*

@@ -205,6 +205,7 @@ function Solver:Solve(profID, fromSkill, target, opts)
   end
   plan.covered = plan.market - plan.spend
   plan.net = plan.spend - plan.resale
+  plan.profit = plan.resale - plan.spend -- gold you end up with if you sell everything you craft
   return plan
 end
 

@@ -96,6 +96,7 @@ function Screen:Create(frame)
     points = Kit.Stat(frame, { label = "Legacy points" }),
     resale = Kit.Stat(frame, { label = "If you sell" }),
   }
+  Kit.Tooltip(self.stats.resale, function(tt) return self:ResaleTooltip(tt) end)
 
   -- Notice banner (warnings that change how much to trust the route) -----
   local banner = Kit.Card(frame, { color = C.warningSoft, border = T.hex("fbbf24", 0.35), radius = T.radius.lg })
@@ -412,8 +413,18 @@ function Screen:Render()
   self.stats.points:Set(isLegacy and ("+" .. plan.points) or "—",
     isLegacy and (plan.points == 0 and "already claimed" or "unclaimed") or "secondary skill",
     plan.points > 0 and C.success or C.textMuted)
-  self.stats.resale:Set(PP.FormatMoney(plan.resale, { noCopper = true }),
-    "net " .. PP.FormatMoney(plan.net, { noCopper = true }))
+  -- What leveling does to your gold if you sell what you craft: spend, sell, the difference.
+  local money = function(c) return PP.FormatMoney(c, { noCopper = true }) end
+  if plan.resale <= 0 then
+    self.stats.resale:SetLabel("If you sell")
+    self.stats.resale:Set("—", "nothing to sell", C.textMuted)
+  elseif plan.profit >= 0 then
+    self.stats.resale:SetLabel("Profit if you sell")
+    self.stats.resale:Set("+" .. money(plan.profit), "spend " .. money(plan.spend) .. " → sell for " .. money(plan.resale), C.success)
+  else
+    self.stats.resale:SetLabel("Net cost if you sell")
+    self.stats.resale:Set(money(-plan.profit), "spend " .. money(plan.spend) .. " → sell for " .. money(plan.resale))
+  end
 
   -- Warnings worth reading before spending gold.
   local notes = {}
@@ -458,6 +469,26 @@ end
 ---------------------------------------------------------------------------
 -- Layout
 ---------------------------------------------------------------------------
+function Screen:ResaleTooltip(tt)
+  local plan = self.plan
+  if not plan or plan.gapAt then return false end
+  tt:SetText("What leveling does to your gold", 1, 1, 1)
+  tt:AddDoubleLine(plan.supply and "You spend (out of pocket)" or "You spend",
+    "-" .. PP.FormatMoney(plan.spend), 0.8, 0.8, 0.8, 0.98, 0.44, 0.52)
+  tt:AddDoubleLine("You sell what you craft", "+" .. PP.FormatMoney(plan.resale), 0.8, 0.8, 0.8, 0.2, 0.83, 0.6)
+  local r, g, b = 0.2, 0.83, 0.6
+  if plan.profit < 0 then r, g, b = 0.98, 0.44, 0.52 end
+  tt:AddDoubleLine(plan.profit >= 0 and "You end up with" or "Leveling costs you",
+    (plan.profit >= 0 and "+" or "") .. PP.FormatMoney(math.abs(plan.profit)), 1, 1, 1, r, g, b)
+  tt:AddLine(" ")
+  tt:AddLine("Sale prices are today's AH prices after the 5% cut (or vendor, if higher). Selling many takes time"
+    .. " and can lower the price.", 0.6, 0.6, 0.6, true)
+  if plan.supply and plan.covered > 0 then
+    tt:AddLine("Materials from your bags and gathering (" .. PP.FormatMoney(plan.covered, { noCopper = true })
+      .. " at market) aren't counted as spent.", 0.6, 0.6, 0.6, true)
+  end
+end
+
 function Screen:Layout(w, h, compact)
   if not w then return end
   self.w, self.h, self.compact = w, h, compact
