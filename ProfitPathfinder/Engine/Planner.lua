@@ -102,6 +102,7 @@ local function invalidate() Planner:Invalidate() end
 PP:On("SKILLS_UPDATED", invalidate)
 PP:On("KNOWN_UPDATED", invalidate)
 PP:On("TRAINER_UPDATED", invalidate)
+PP:On("THRESHOLDS_UPDATED", invalidate)
 PP:On("LEGACY_UPDATED", invalidate)
 PP:On("SETTINGS_CHANGED", invalidate)
 -- Auctionator scans don't announce themselves; re-price whenever the AH closes.

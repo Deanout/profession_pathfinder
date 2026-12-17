@@ -125,8 +125,8 @@ Settings live inside the screens where they matter, so there is no settings scre
 
 ## Data
 
-- Recipe DB: generated from the Forever client's own tables (wago.tools), see CLAUDE.md. Still to do:
-  a `/pp verify` command that diffs the trade skill window's difficulty colors against the data.
+- Recipe DB: generated from the Forever client's own tables (wago.tools), see CLAUDE.md. Thresholds are
+  corrected at runtime from the profession window's colors (`State/Verify.lua`).
 - Gathering: node table (skill, items, yields) and Classic zone level ranges, resolved against client
   data at generation time. Node density per zone comes from GatherMate2 at runtime.
 - Account-wide save data: price cache, Legacy milestone claims, settings.
@@ -150,10 +150,16 @@ Settings live inside the screens where they matter, so there is no settings scre
 3. **Market, Profit and Data Health (built, untested in game).**
 4. **Farm (built, untested in game):** kill/coin/loot logging per zone and mob, gold/hour screen (see screen 8).
 5. **Briefing, profession-window panel, item tooltips (built, untested in game).**
+6. **Verify against the game (built, untested in game):** every profession window scan compares each
+   recipe's color with the data and moves the recipe's thresholds to fit what it saw (one shift for
+   the whole band when possible). Crafts are logged by color with the model's chance and whether you
+   got a point. `/pp verify` and Data Health report both. Known recipes are also read from the modern
+   ProfessionsFrame (`C_TradeSkillUI`).
 
 ## Open questions
 
-- In-game check: does Forever change skill-up colors or chances compared with Classic?
+- In-game check: does Forever change skill-up colors or chances compared with Classic? `/pp verify`
+  now answers this from your own windows and crafts.
 - Can claimed Legacy milestones be read through an API, or must we track them ourselves?
 - Gathering: confirm Classic skill requirements and per-node yields still hold in Forever, and whether
   Forever adds new nodes (unknown GatherMate2 node names are currently ignored).

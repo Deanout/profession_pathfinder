@@ -21,6 +21,7 @@ Data\Index.lua
 Pricing\Pricing.lua
 State\Legacy.lua
 State\Character.lua
+State\Verify.lua
 State\Activity.lua
 State\Farm.lua
 Engine\SkillUp.lua

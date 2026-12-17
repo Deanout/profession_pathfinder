@@ -161,9 +161,40 @@ function Screen.Checks(unpriced)
       zones, zones == 1 and "" or "s"), detail = "Drops are valued at today's prices, so gold per hour follows the market." })
   end
 
-  -- Model assumptions worth knowing
-  add({ status = "info", title = "Skill-up chances use the Classic formula",
-    detail = "Orange always gives a point. Yellow and green get less likely toward gray. Forever's exact odds aren't published." })
+  -- Recipe colors, checked against the profession window
+  local verify = PP.Verify:Summary()
+  if verify.checked == 0 then
+    add({ status = "info", title = "Recipe colors: not checked yet",
+      detail = "Open a profession window and each recipe's color is compared with the data." })
+  elseif #verify.differ == 0 then
+    add({ status = "ok", title = "Recipe colors: " .. verify.checked .. " checked, all match",
+      detail = "The profession window shows the colors the data predicts." })
+  else
+    local names = {}
+    for i = 1, math.min(3, #verify.differ) do names[i] = verify.differ[i].recipe.name end
+    add({ status = "warn", title = "Recipe colors: " .. #verify.differ .. " of " .. verify.checked .. " differ",
+      detail = "Routes use what the window showed for " .. table.concat(names, ", ")
+        .. (#verify.differ > 3 and " and others" or "") .. ". Type /pp verify for the list." })
+  end
+
+  -- Skill-up chances: the Classic formula against your own crafts
+  local tries, ups, expected = 0, 0, 0
+  for _, r in ipairs(PP.Verify:CraftRows()) do
+    if r.color ~= "orange" then
+      tries, ups, expected = tries + r.tries, ups + r.ups, expected + r.expectedRate * r.tries
+    end
+  end
+  if tries < 20 then
+    add({ status = "info", title = "Skill-up chances use the Classic formula",
+      detail = "Orange always gives a point. Yellow and green get less likely toward gray. Your yellow and green crafts"
+        .. " are logged to check this (" .. tries .. " so far, 20 needed)." })
+  else
+    local off = math.abs(ups - expected) / tries
+    add({ status = off <= 0.1 and "ok" or "warn",
+      title = "Skill-ups: " .. ups .. " from " .. tries .. " yellow and green crafts",
+      detail = "The Classic formula expects about " .. math.floor(expected + 0.5) .. ". "
+        .. (off <= 0.1 and "Close enough to trust the routes." or "Routes may be off. Type /pp verify for each color.") })
+  end
   return checks
 end
 

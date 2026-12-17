@@ -263,7 +263,7 @@ end
 local function refresh()
   if Overlay.frame and Overlay.frame:IsShown() then Overlay:Update() end
 end
-for _, msg in ipairs({ "SKILLS_UPDATED", "SETTINGS_CHANGED", "KNOWN_UPDATED", "SUPPLY_CHANGED" }) do PP:On(msg, refresh) end
+for _, msg in ipairs({ "SKILLS_UPDATED", "SETTINGS_CHANGED", "KNOWN_UPDATED", "SUPPLY_CHANGED", "THRESHOLDS_UPDATED" }) do PP:On(msg, refresh) end
 PP:RegisterEvent("BAG_UPDATE_DELAYED", refresh)
 
 function Overlay:Toggle()

@@ -63,6 +63,7 @@ local ACCOUNT_DEFAULTS = {
   legacy = {},      -- [profID] = { [150] = { by = "Name-Realm", at = time(), manual = bool } }
   vendor = {},      -- [itemID] = copper per unit, seen at a merchant
   trainer = {},     -- [spellID] = { learn = skill, cost = copper }, seen at a trainer
+  verify = {},      -- recipe colors seen in the profession window, and the skill-up log (State/Verify.lua)
   activity = {},    -- [uiMapID] = gathering time/nodes/items (State/Activity.lua)
   farm = { zones = {}, mobs = {}, items = {} }, -- mob kills, coin and loot per zone (State/Farm.lua)
   characters = {},  -- ["Name-Realm"] = { class, skills = { [profID] = { rank, max } }, known = { [spellID] = true } }
@@ -226,10 +227,13 @@ SlashCmdList.PROFITPATHFINDER = function(msg)
     PP.RouteOverlay:Toggle()
   elseif msg == "tooltip" then
     PP.Tooltip:Toggle()
+  elseif msg == "verify" then
+    PP.Verify:Report()
   elseif msg == "help" then
     PP:Print("/pp: open or close the window")
     PP:Print("/pp route: open your route")
     PP:Print("/pp status: price sources and data version")
+    PP:Print("/pp verify: compare recipe colors and skill-ups with the data")
     PP:Print("/pp minimap: show or hide the minimap button")
     PP:Print("/pp overlay: show or hide the route panel by the profession window")
     PP:Print("/pp tooltip: show or hide route needs on item tooltips")

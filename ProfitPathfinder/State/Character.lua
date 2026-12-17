@@ -37,6 +37,7 @@ end
 -- Skill scanning
 ---------------------------------------------------------------------------
 local function scanSkills()
+  if not PP.db then return end
   local rec = charRecord()
   local seen = {}
   if GetNumSkillLines and GetSkillLineInfo then
@@ -70,6 +71,11 @@ local function queueSkillScan()
   end)
 end
 
+-- Read skills right now (the skill-up log needs the rank after a craft, not 0.2s later).
+function State:RefreshSkills()
+  scanSkills()
+end
+
 PP:On("LOGIN", queueSkillScan)
 PP:RegisterEvent("SKILL_LINES_CHANGED", queueSkillScan)
 PP:RegisterEvent("CHAT_MSG_SKILL", queueSkillScan)
@@ -81,54 +87,83 @@ local function spellFromLink(link)
   return link and tonumber(link:match("enchant:(%d+)"))
 end
 
-local function recordKnown(profName, entries)
+-- entries: { name, link or spellID, color }. rank: skill shown by the window, if it shows one.
+local function recordKnown(profName, entries, rank)
   local prof = PP.Data.ProfByName[profName or ""]
   if not prof then return end
   local known = charRecord().known
   local added = 0
+  local seen = {}
   for _, e in ipairs(entries) do
-    local spellID = spellFromLink(e.link)
+    local spellID = e.spellID or spellFromLink(e.link)
     if not (spellID and PP.Data.Recipes[spellID]) then
       local byName = prof.recipeByName[e.name or ""]
       spellID = byName and byName.id
     end
-    if spellID and not known[spellID] then
-      known[spellID] = true
-      added = added + 1
+    if spellID then
+      if not known[spellID] then
+        known[spellID] = true
+        added = added + 1
+      end
+      seen[#seen + 1] = { spellID = spellID, color = PP.Verify.ColorOf(e.kind) }
     end
   end
+  local skill = charRecord().skills[prof.id]
+  PP.Verify:Observe(rank or (skill and skill.rank), seen)
   if added > 0 then PP:Fire("KNOWN_UPDATED", prof.id) end
 end
 
+-- The modern ProfessionsFrame (C_TradeSkillUI). Returns true if it handled the window.
+local function scanModern()
+  if not (C_TradeSkillUI and C_TradeSkillUI.GetAllRecipeIDs and C_TradeSkillUI.GetRecipeInfo) then return false end
+  local ok, info = pcall(C_TradeSkillUI.GetBaseProfessionInfo)
+  local profName = ok and info and info.professionName
+  if not profName or profName == "" then return false end
+  local entries = {}
+  for _, recipeID in ipairs(C_TradeSkillUI.GetAllRecipeIDs() or {}) do
+    local r = C_TradeSkillUI.GetRecipeInfo(recipeID)
+    if r and r.learned then
+      entries[#entries + 1] = { name = r.name, spellID = r.recipeID or recipeID, kind = r.relativeDifficulty }
+    end
+  end
+  recordKnown(profName, entries, info.skillLevel)
+  return true
+end
+
 local function scanTradeSkill()
+  if scanModern() then return end
   if not GetNumTradeSkills then return end
-  local profName = GetTradeSkillLine and GetTradeSkillLine()
+  local profName, rank
+  if GetTradeSkillLine then profName, rank = GetTradeSkillLine() end
   local entries = {}
   for i = 1, GetNumTradeSkills() do
     local name, kind = GetTradeSkillInfo(i)
     if name and kind ~= "header" and kind ~= "subheader" then
-      entries[#entries + 1] = { name = name, link = GetTradeSkillRecipeLink and GetTradeSkillRecipeLink(i) }
+      entries[#entries + 1] = { name = name, link = GetTradeSkillRecipeLink and GetTradeSkillRecipeLink(i), kind = kind }
     end
   end
-  recordKnown(profName, entries)
+  recordKnown(profName, entries, rank)
 end
 
 local function scanCraft()
   if not GetNumCrafts then return end
-  local profName = GetCraftDisplaySkillLine and GetCraftDisplaySkillLine() or (GetCraftSkillLine and GetCraftSkillLine(1))
+  local profName, rank
+  if GetCraftDisplaySkillLine then profName, rank = GetCraftDisplaySkillLine() end
+  if not profName and GetCraftSkillLine then profName = GetCraftSkillLine(1) end
   local entries = {}
   for i = 1, GetNumCrafts() do
     local name, _, kind = GetCraftInfo(i)
     if name and kind ~= "header" then
       local link = (GetCraftRecipeLink and GetCraftRecipeLink(i)) or (GetCraftItemLink and GetCraftItemLink(i))
-      entries[#entries + 1] = { name = name, link = link }
+      entries[#entries + 1] = { name = name, link = link, kind = kind }
     end
   end
-  recordKnown(profName, entries)
+  recordKnown(profName, entries, rank)
 end
 
 PP:RegisterEvent("TRADE_SKILL_SHOW", function() C_Timer.After(0.1, scanTradeSkill) end)
 PP:RegisterEvent("TRADE_SKILL_UPDATE", scanTradeSkill)
+PP:RegisterEvent("TRADE_SKILL_LIST_UPDATE", scanTradeSkill)
 PP:RegisterEvent("CRAFT_SHOW", function() C_Timer.After(0.1, scanCraft) end)
 PP:RegisterEvent("CRAFT_UPDATE", scanCraft)
 

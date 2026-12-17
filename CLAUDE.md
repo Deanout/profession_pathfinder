@@ -33,6 +33,7 @@ ProfitPathfinder/
   Data/*.lua           GENERATED (Professions, Recipes, Items) + Index.lua (hand-written lookups)
   Pricing/Pricing.lua  TSM -> Auctionator -> vendor -> crafted-from-reagents; sale value; freshness
   State/               Legacy claims (account), character skills/known recipes, merchant + trainer capture,
+                       Verify (recipe colors seen in game correct thresholds; skill-up log),
                        Activity (per-zone gathering time/nodes/items), Farm (mob kills/coin/loot per zone)
   Engine/              SkillUp (chance model), Solver (DP route), Planner (cache + async batches, supply
                        two-pass, CurrentRoute), Gathering (expected gathering), Supply (bags + gathering),
@@ -81,7 +82,7 @@ tools/make_media.py    regenerate Media/*.tga (rounded corners, icon mask)
   and for farming `Stub.Kill`, `Stub.LootCorpse`, `Stub.MobGUID`, `Stub.units`, `Stub.itemInfo`.
 - Each `tests/test_*.lua` gets a fresh Lua state with the addon loaded in .toc order. Helpers: `test`, `eq`,
   `near`, `truthy`, `Boot`, `SolveNow`.
-- Run the tests before every deploy. In game, check with `/pp`, `/pp status` and `/console scriptErrors 1`.
+- Run the tests before every deploy. In game, check with `/pp`, `/pp status`, `/pp verify` and `/console scriptErrors 1`.
 
 ## Dev loop
 
