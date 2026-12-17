@@ -1,12 +1,48 @@
 ## Interface: 16001
 ## Title: Profit Pathfinder
 ## Notes: Cheapest routes to Legacy Points and the most profitable crafts, from your AH scans.
-## Author: Dean
-## Version: 0.0.1
+## Author: Deanout
+## Version: 0.1.0
 ## AllowLoadGameType: camelot
+## IconTexture: Interface\Icons\INV_Misc_Coin_02
 ## OptionalDeps: Auctionator, TradeSkillMaster
 ## SavedVariables: ProfitPathfinderDB
 ## SavedVariablesPerCharacter: ProfitPathfinderCharDB
+## AddonCompartmentFunc: ProfitPathfinder_OnCompartmentClick
 
 Core.lua
-Pricing/Pricing.lua
+
+Data\Professions.lua
+Data\Recipes.lua
+Data\Items.lua
+Data\Gathering.lua
+Data\Index.lua
+
+Pricing\Pricing.lua
+State\Legacy.lua
+State\Character.lua
+State\Verify.lua
+State\Activity.lua
+State\Farm.lua
+Engine\SkillUp.lua
+Engine\Solver.lua
+Engine\Gathering.lua
+Engine\Supply.lua
+Engine\Profit.lua
+Engine\Farm.lua
+Engine\Planner.lua
+
+UI\Kit\Theme.lua
+UI\Kit\Components.lua
+UI\Window.lua
+UI\MinimapButton.lua
+UI\RouteOverlay.lua
+UI\Tooltip.lua
+UI\Screens\Briefing.lua
+UI\Screens\LegacyBoard.lua
+UI\Screens\Route.lua
+UI\Screens\Shopping.lua
+UI\Screens\Market.lua
+UI\Screens\Profit.lua
+UI\Screens\Farm.lua
+UI\Screens\Health.lua
