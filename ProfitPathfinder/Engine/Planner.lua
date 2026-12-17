@@ -85,8 +85,15 @@ function Planner:CurrentRoute()
     end
     profID = profID or PP.Data.LegacyProfessions()[1].id
   end
+  return self:RouteFor(profID)
+end
+
+-- From and target for a profession's route: the saved target if it's this profession's route,
+-- else the next milestone above your skill. Returns profID, from, target.
+function Planner:RouteFor(profID)
+  local route = PP.charDB.route
   local from = PP.Solver:StartSkill(profID)
-  local target = route.target
+  local target = route.prof == profID and route.target or nil
   if not target or target <= from then target = nextMilestone(from) end
   return profID, from, target
 end

@@ -2,7 +2,7 @@ local _, PP = ...
 local T, Kit = PP.Theme, PP.Kit
 local C = T.color
 
--- Minimap button: left-click opens the window, right-click jumps to your route, drag to move it
+-- Minimap button: left-click opens the Briefing, right-click jumps to your route, drag to move it
 -- around the minimap edge. The tooltip previews your next step so it's useful without opening.
 -- Also registers a LibDataBroker launcher when a broker display (Titan, ElvUI, ...) is loaded.
 local MinimapButton = {}
@@ -97,7 +97,7 @@ function MinimapButton.FillTooltip(tt)
   tt:AddLine(claimed .. " of " .. total .. " profession Legacy Points claimed", 0.8, 0.8, 0.8)
   nextStepLines(tt)
   tt:AddLine(" ")
-  tt:AddLine("Click: Legacy Board   Right-click: Route", 0.6, 0.65, 0.72)
+  tt:AddLine("Click: Briefing   Right-click: Route", 0.6, 0.65, 0.72)
   tt:AddLine("Drag to move   /pp minimap to hide", 0.45, 0.5, 0.58)
 end
 
@@ -105,7 +105,7 @@ local function onClick(_, button)
   if button == "RightButton" then
     if PP.Window:IsShown() and PP.Window.current == "route" then PP.Window:Hide() else PP.Window:Open("route") end
   else
-    if PP.Window:IsShown() and PP.Window.current == "legacy" then PP.Window:Hide() else PP.Window:Open("legacy") end
+    if PP.Window:IsShown() and PP.Window.current == "briefing" then PP.Window:Hide() else PP.Window:Open("briefing") end
   end
 end
 

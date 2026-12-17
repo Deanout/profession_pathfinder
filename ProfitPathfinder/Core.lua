@@ -50,6 +50,8 @@ local ACCOUNT_DEFAULTS = {
   settings = {
     countResale = false,         -- subtract crafted output's AH value from route cost
     sellLimit = 2,               -- crafts of each recipe the AH realistically takes (0 = no limit)
+    overlay = true,              -- route panel next to the profession window
+    tooltip = true,              -- "your route needs N" on item tooltips
     onlyKnown = false,           -- route only through recipes this character knows
     vendorRecipes = true,        -- allow patterns sold by vendors (gold or Merchant's Favor)
     includeBuyableRecipes = false, -- allow drop recipes bought on the AH
@@ -220,8 +222,13 @@ SlashCmdList.PROFITPATHFINDER = function(msg)
     local hide = not PP.db.minimap.hide
     PP.MinimapButton:SetHidden(hide)
     PP:Print(hide and "Minimap button hidden. /pp minimap to show it again." or "Minimap button shown.")
+  elseif msg == "overlay" then
+    PP.RouteOverlay:Toggle()
+  elseif msg == "tooltip" then
+    PP.Tooltip:Toggle()
   elseif msg == "help" then
     PP:Print("/pp - open/close   /pp route - route planner   /pp minimap - show/hide minimap button   /pp status - price sources")
+    PP:Print("/pp overlay - route panel next to the profession window   /pp tooltip - route needs on item tooltips")
   else
     PP:Toggle()
   end

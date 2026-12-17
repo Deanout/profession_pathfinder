@@ -23,10 +23,12 @@ character shows that milestone as "claimed". Its route cost then counts only tow
 
 ## Screens (one question each)
 
-1. **Briefing.** "What should I do right now?"
-   - One recommendation, e.g. "Alchemy 1→150: ~38g, 1 unclaimed point".
-   - A data-freshness badge.
-   - A "Continue route" card.
+1. **Briefing.** "What should I do right now?" *(built; the home screen)*
+   - One recommendation, in priority order: scan the AH (no recent prices) → continue your route
+     ("Make 14× X, skill 40 → 52") → cheapest unclaimed Legacy Point → with all points claimed, the
+     best craft or farm.
+   - Cards: Legacy progress, best craft you know right now, best proven farm for your level.
+   - Footer: price freshness, linking to Data Health.
 2. **Legacy Board.** "Which unclaimed points are cheapest?"
    - A 6×3 grid: profession × milestone (150/225/300).
    - Each cell is *claimed* (with the character who claimed it), *in progress*, or *available*,
@@ -88,9 +90,12 @@ Settings live inside the screens where they matter, so there is no settings scre
 
 ## In-game touches outside the main window
 
-- A route overlay on the profession window.
-- Item tooltip line: "Your route needs N".
-- A minimap / data-broker button that shows the next step.
+- A route panel docked beside the profession window (Classic TradeSkillFrame/CraftFrame or the new
+  ProfessionsFrame): current step, reagents your bags cover, next steps. Read-only: it anchors to
+  Blizzard's frame but never changes it (taint). `/pp overlay` toggles it. *(built)*
+- Item tooltip line: "Your Alchemy route needs 14 · have 3", from the cached route only. `/pp tooltip`
+  toggles it. *(built)*
+- A minimap / data-broker button that shows the next step. *(built)*
 
 ## Engine
 
@@ -142,7 +147,7 @@ Settings live inside the screens where they matter, so there is no settings scre
    tracker, zone/level suggestions, Auctionator export. Minimap button and broker launcher.
 3. **Market, Profit and Data Health (built, untested in game).**
 4. **Farm (built, untested in game):** kill/coin/loot logging per zone and mob, gold/hour screen (see screen 8).
-5. Briefing, profession-window overlay, item tooltips.
+5. **Briefing, profession-window panel, item tooltips (built, untested in game).**
 
 ## Open questions
 

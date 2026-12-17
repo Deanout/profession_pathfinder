@@ -35,6 +35,9 @@ UI\Kit\Theme.lua
 UI\Kit\Components.lua
 UI\Window.lua
 UI\MinimapButton.lua
+UI\RouteOverlay.lua
+UI\Tooltip.lua
+UI\Screens\Briefing.lua
 UI\Screens\LegacyBoard.lua
 UI\Screens\Route.lua
 UI\Screens\Shopping.lua

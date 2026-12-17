@@ -39,6 +39,7 @@ ProfitPathfinder/
                        Profit (per-craft profit, best-by-skill, jumps), Farm (gold/hour spots)
   UI/Kit/              Theme tokens + components (RoundRect, Card, Button, Badge, Stat, Toggle, ...)
   UI/Window.lua        shell: sidebar or compact tabs, header shows the screen's question
+  UI/RouteOverlay.lua  route panel beside the profession window;  UI/Tooltip.lua  "route needs N" on items
   UI/Screens/          one file per screen; each registers { id, label, glyph, question, Create, OnShow, Layout, Refresh }
 tools/build_data.py    regenerate Data/ from wago.tools DB2 exports for a client build
 tools/make_media.py    regenerate Media/*.tga (rounded corners, icon mask)
