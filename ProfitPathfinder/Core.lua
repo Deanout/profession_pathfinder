@@ -49,6 +49,7 @@ end)
 local ACCOUNT_DEFAULTS = {
   settings = {
     countResale = false,         -- subtract crafted output's AH value from route cost
+    sellLimit = 2,               -- crafts of each recipe the AH realistically takes (0 = no limit)
     onlyKnown = false,           -- route only through recipes this character knows
     vendorRecipes = true,        -- allow patterns sold by vendors (gold or Merchant's Favor)
     includeBuyableRecipes = false, -- allow drop recipes bought on the AH

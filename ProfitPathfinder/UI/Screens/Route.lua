@@ -72,7 +72,7 @@ function Screen:Create(frame)
       tooltip = "Subtract what's in your bags and bank, and what you'll likely gather while questing (see Shopping), from the cost.",
       onChange = function(v) changeSetting("useSupply", v) end }),
     Kit.Toggle(frame, { label = "Sell what I craft", value = settings().countResale,
-      tooltip = "Choose recipes by cost after selling the results (AH price minus 5% cut, or vendor price). Off: pure reagent cost.",
+      tooltip = "Choose recipes by cost after selling the results: a few on the AH (see \"Sell up to\"), the rest to a vendor. Off: pure reagent cost.",
       onChange = function(v) changeSetting("countResale", v) end }),
   }
   self.overtimeLabel = Kit.Text(frame, { size = "sm", color = C.textMuted, text = "Working Overtime" })
@@ -83,6 +83,21 @@ function Screen:Create(frame)
   Kit.Tooltip(self.overtime, function(tt)
     tt:SetText("Working Overtime (Legacy talent)", 1, 1, 1)
     tt:AddLine("Your rank in the Professions tree. Each rank adds 4% skill-up chance.", 0.8, 0.8, 0.8, true)
+  end)
+  self.sellLabel = Kit.Text(frame, { size = "sm", color = C.textMuted, text = "Sell up to" })
+  self.sellLimit = Kit.Segmented(frame, {
+    items = {
+      { value = 1, label = "1" }, { value = 2, label = "2" }, { value = 5, label = "5" },
+      { value = 0, label = "All", tooltip = "Assume the AH buys every craft at today's price. Rarely true for more than a few." },
+    },
+    value = settings().sellLimit,
+    onChange = function(v) changeSetting("sellLimit", v) end,
+  })
+  Kit.Tooltip(self.sellLabel, function(tt)
+    tt:SetText("How many of each item the AH will buy", 1, 1, 1)
+    tt:AddLine("The first crafts of each recipe sell at the AH price (after the 5% cut); the rest go to a vendor."
+      .. " With \"Sell what I craft\" on, the route makes a small batch of a valuable item to sell, then"
+      .. " levels on the cheapest recipe.", 0.8, 0.8, 0.8, true)
   end)
   self.resetExcluded = Kit.Button(frame, { variant = "ghost", size = "sm", height = 22, onClick = function()
     wipe(settings().excluded)
@@ -240,6 +255,7 @@ function Screen:FillCraftRow(row, seg, skill)
   if (seg.unlockCost or 0) > 0 then
     badges[#badges + 1] = { "+" .. PP.FormatMoney(seg.unlockCost, { noCopper = true, plain = true }), "warning" }
   end
+  if seg.batch then badges[#badges + 1] = { "SELL ON AH", "success" } end
   self:SetBadges(row, badges)
 
   row.detail:SetText(reagentLine(recipe))
@@ -291,7 +307,19 @@ function Screen:ShowRowTooltip(row)
       PP.FormatMoney(price) .. " |cff64748b" .. (source or "") .. "|r", 1, 1, 1, 1, 1, 1)
   end
   if recipe.product and cand.resale > 0 then
-    tt:AddDoubleLine("Sells for", PP.FormatMoney(cand.resale), 0.8, 0.8, 0.8, 1, 1, 1)
+    tt:AddDoubleLine("Sells for", PP.FormatMoney(cand.resale) .. (cand.resale > cand.vendorResale
+      and (" AH, " .. PP.FormatMoney(cand.vendorResale) .. " vendor") or " vendor"), 0.8, 0.8, 0.8, 1, 1, 1)
+    local vendored = seg.craftCount - (seg.sold or 0)
+    if seg.batch then
+      tt:AddLine("Make " .. seg.craftCount .. " and sell them on the AH: they're worth more there than the"
+        .. " skill-ups cost.", 0.2, 0.83, 0.6, true)
+    elseif (seg.sold or 0) > 0 then
+      tt:AddLine("Sell " .. seg.sold .. " on the AH" .. (vendored > 0 and (", vendor the other " .. vendored) or "")
+        .. ".", 0.8, 0.8, 0.8, true)
+    elseif vendored > 0 and cand.resale > cand.vendorResale then
+      tt:AddLine("Vendor these: the route already sells " .. self.plan.sellLimit .. " of this item on the AH.",
+        0.8, 0.8, 0.8, true)
+    end
   end
   tt:AddLine(" ")
   if cand.known then
@@ -334,6 +362,7 @@ function Screen:Refresh()
   for i, key in ipairs({ "onlyKnown", "vendorRecipes", "includeBuyableRecipes", "useSupply", "countResale" }) do
     self.toggles[i]:SetValue(settings()[key])
   end
+  self.sellLimit:SetValue(settings().sellLimit or 0)
   local profID, from, target = self:Selection()
   self.profSelect:SetValue(profID)
   self.targets:SetValue(target)
@@ -481,8 +510,13 @@ function Screen:ResaleTooltip(tt)
   tt:AddDoubleLine(plan.profit >= 0 and "You end up with" or "Leveling costs you",
     (plan.profit >= 0 and "+" or "") .. PP.FormatMoney(math.abs(plan.profit)), 1, 1, 1, r, g, b)
   tt:AddLine(" ")
-  tt:AddLine("Sale prices are today's AH prices after the 5% cut (or vendor, if higher). Selling many takes time"
-    .. " and can lower the price.", 0.6, 0.6, 0.6, true)
+  if plan.sellLimit < math.huge then
+    tt:AddLine("Assumes the AH buys up to " .. plan.sellLimit .. " of each item at today's price (after the 5% cut);"
+      .. " the rest are sold to a vendor.", 0.6, 0.6, 0.6, true)
+  else
+    tt:AddLine("Assumes the AH buys every craft at today's price (after the 5% cut). Selling many takes time"
+      .. " and lowers the price.", 0.6, 0.6, 0.6, true)
+  end
   if plan.supply and plan.covered > 0 then
     tt:AddLine("Materials from your bags and gathering (" .. PP.FormatMoney(plan.covered, { noCopper = true })
       .. " at market) aren't counted as spent.", 0.6, 0.6, 0.6, true)
@@ -524,6 +558,14 @@ function Screen:Layout(w, h, compact)
   self.overtime:SetPoint("LEFT", self.overtimeLabel, "RIGHT", 8, 0)
   self.overtime:SetHeight(26)
   x = x + overtimeW + 20
+  local sellW = self.sellLabel:GetStringWidth() + 8 + self.sellLimit:GetWidth()
+  if x > 0 and x + sellW > w then x, y = 0, y - lineH - 8 end
+  self.sellLabel:ClearAllPoints()
+  self.sellLabel:SetPoint("TOPLEFT", frame, "TOPLEFT", x, y - 4)
+  self.sellLimit:ClearAllPoints()
+  self.sellLimit:SetPoint("LEFT", self.sellLabel, "RIGHT", 8, 0)
+  self.sellLimit:SetHeight(26)
+  x = x + sellW + 20
   if self.resetExcluded:IsShown() then
     if x + self.resetExcluded:GetWidth() > w then x, y = 0, y - lineH - 8 end
     self.resetExcluded:ClearAllPoints()

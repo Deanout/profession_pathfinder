@@ -38,6 +38,9 @@ character shows that milestone as "claimed". Its route cost then counts only tow
    - One-time costs in their own column: trainer fee, recipe in gold, recipe in **Merchant's Favor**.
    - Money summary: out of pocket, and the result if you sell what you craft ("Profit if you sell +4g:
      spend 5g → sell for 9g", or "Net cost if you sell"), with a spend/sell/net tooltip.
+   - Realistic selling: "Sell up to 1 / 2 / 5 / All" of each item on the AH; the rest is vendored.
+     With "Sell what I craft" on, the route adds "SELL ON AH" batches (make exactly N of a valuable
+     item) and levels on the cheapest recipe in between.
    - The route updates live from skill-up events.
    - You can lock or exclude recipes, and choose "Recipes I know only".
 4. **Shopping.** "What do I need to buy, and where?" *(built)*
@@ -99,6 +102,10 @@ Settings live inside the screens where they matter, so there is no settings scre
     multiplicative is to be verified.
 - **Solver:** dynamic programming over skill points 1..300. A step's cost is the expected reagent
   cost minus resale value (if enabled), plus one-time unlock costs.
+  - Resale is limited: the AH takes `sellLimit` crafts of each recipe, the rest sell at vendor price.
+    Ordinary steps are valued at vendor price; a "sell batch" (exactly `sellLimit` crafts of one recipe,
+    advancing by their expected skill-ups) is an extra move, used at most once per recipe, and only when
+    it beats vendoring by more than a 50s hassle overhead (`Solver.SELL_BATCH_OVERHEAD`).
 - **Price of an item:** min(AH, vendor, craft-from-subcomponents).
 - **Supply:** bags/bank + expected gathering. The route is solved at market prices, then re-solved
   with each reagent discounted by the share of its need you already cover, so it leans toward what
