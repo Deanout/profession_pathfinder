@@ -97,8 +97,8 @@ function MinimapButton.FillTooltip(tt)
   tt:AddLine(claimed .. " of " .. total .. " profession Legacy Points claimed", 0.8, 0.8, 0.8)
   nextStepLines(tt)
   tt:AddLine(" ")
-  tt:AddLine("Click: Briefing   Right-click: Route", 0.6, 0.65, 0.72)
-  tt:AddLine("Drag to move   /pp minimap to hide", 0.45, 0.5, 0.58)
+  tt:AddLine("Click to open, right-click for your route.", 0.6, 0.65, 0.72)
+  tt:AddLine("Drag to move. /pp minimap hides it.", 0.45, 0.5, 0.58)
 end
 
 local function onClick(_, button)

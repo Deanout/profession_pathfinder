@@ -41,7 +41,7 @@ UI\Screens\Briefing.lua
 UI\Screens\LegacyBoard.lua
 UI\Screens\Route.lua
 UI\Screens\Shopping.lua
-UI\Screens\Profit.lua
 UI\Screens\Market.lua
+UI\Screens\Profit.lua
 UI\Screens\Farm.lua
 UI\Screens\Health.lua

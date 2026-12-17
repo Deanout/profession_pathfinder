@@ -6,6 +6,8 @@ local C = T.color
 -- One row per thing the numbers depend on: status, what it means, and the action that fixes it.
 local Screen = {
   id = "health",
+  icon = "Interface\\Icons\\INV_Misc_Spyglass_02",
+  pinned = true,
   label = "Data Health",
   short = "Data",
   glyph = "✓",
@@ -57,7 +59,7 @@ function Screen.Checks(unpriced)
       detail = "Install Auctionator or TradeSkillMaster. Without one, nothing can be priced." })
   else
     local status = fresh.tone == "success" and "ok" or (fresh.tone == "warning" and "warn" or "bad")
-    add({ status = status, title = "Prices from " .. (fresh.source or "?") .. "  ·  " .. fresh.label,
+    add({ status = status, title = (fresh.source or "AH") .. " prices: " .. fresh.label:lower(),
       detail = fresh.detail or "Recent enough to plan with. Rescan before big purchases." })
   end
 
@@ -161,7 +163,7 @@ function Screen.Checks(unpriced)
 
   -- Model assumptions worth knowing
   add({ status = "info", title = "Skill-up chances use the Classic formula",
-    detail = "Orange always skills up; yellow to gray falls off linearly. Forever's exact odds aren't published." })
+    detail = "Orange always gives a point. Yellow and green get less likely toward gray. Forever's exact odds aren't published." })
   return checks
 end
 

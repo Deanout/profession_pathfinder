@@ -7,6 +7,8 @@ local C = T.color
 -- at current prices. For choosing what to level next (or on an alt). Click a cell for details.
 local Screen = {
   id = "market",
+  icon = "Interface\\Icons\\INV_Misc_Coin_01",
+  group = "Gold",
   label = "Market",
   glyph = "◇",
   question = "Which profession pays best at each skill level?",
@@ -26,26 +28,14 @@ function Screen:Create(frame)
   self.scroll:SetAllPoints(frame)
   local content = self.scroll.content
 
-  local hero = Kit.Card(content, { color = C.accentSoft, border = T.hex("38bdf8", 0.35), radius = T.radius.xl })
-  self.hero = hero
-  hero:SetHeight(96)
-  hero.eyebrow = Kit.Text(hero, { size = "xs", weight = "semibold", color = C.accent, text = "BEST PAYING AT 300" })
-  hero.eyebrow:SetPoint("TOPLEFT", 20, -18)
-  hero.title = Kit.Text(hero, { size = "xxl", weight = "bold" })
-  hero.title:SetPoint("TOPLEFT", hero.eyebrow, "BOTTOMLEFT", 0, -8)
-  hero.body = Kit.Text(hero, { size = "base", color = C.textMuted })
-  hero.body:SetPoint("TOPLEFT", hero.title, "BOTTOMLEFT", 0, -8)
-  hero.action = Kit.Button(hero, { variant = "primary", text = "See its crafts  →", height = 34 })
-  hero.action:SetPoint("RIGHT", -20, 0)
-  hero.title:SetPoint("RIGHT", hero.action, "LEFT", -16, 0)
-  hero.body:SetPoint("RIGHT", hero.action, "LEFT", -16, 0)
+  self.hero = Kit.Callout(content)
 
   local grid = Kit.Card(content, { radius = T.radius.xl })
   self.grid = grid
-  grid.headName = Kit.Text(grid, { size = "xs", weight = "semibold", color = C.textFaint, text = "PROFESSION" })
+  grid.headName = Kit.Text(grid, { size = "sm", weight = "semibold", color = C.textMuted, text = "Profession" })
   grid.heads = {}
   for i, t in ipairs(THRESHOLDS) do
-    grid.heads[i] = Kit.Text(grid, { size = "xs", weight = "semibold", color = C.textFaint, text = "BY " .. t })
+    grid.heads[i] = Kit.Text(grid, { size = "sm", weight = "semibold", color = C.textMuted, text = "By " .. t })
   end
   self.rows = {}
   for _, prof in ipairs(PP.Data.Professions) do
@@ -54,15 +44,13 @@ function Screen:Create(frame)
     row.icon = Kit.Icon(grid, 26)
     row.icon:SetTexture(prof.icon)
     row.name = Kit.Text(grid, { size = "md", weight = "semibold", text = prof.name })
-    row.yours = Kit.Badge(grid, { text = "YOURS", tone = "success", height = 16 })
+    row.yours = Kit.Badge(grid, { text = "LEARNED", tone = "success", height = 16 })
     for i, t in ipairs(THRESHOLDS) do row.cells[i] = self:CreateCell(grid, prof, t) end
     table.insert(self.rows, row)
   end
 
   self.note = Kit.Text(content, { size = "sm", color = C.textFaint, wrap = true,
-    text = "Best profit per craft among recipes you could get by that skill (trainer, vendor and Favor patterns; "
-      .. "AH patterns if allowed on the Route screen), after the 5% AH cut. Darker cells pay more. "
-      .. "Check \"seen\" ages on the Profit screen before crafting in bulk: a price that isn't being listed may not sell." })
+    text = "Best profit per craft you could learn by each skill, after the 5% AH cut. Darker cells pay more." })
   self.empty = Kit.EmptyState(frame)
   self.empty:SetPoint("CENTER")
 end
@@ -122,8 +110,7 @@ end
 function Screen:Refresh()
   if not PP.Pricing:HasAuctionSource() then
     self.scroll:Hide()
-    self.empty:Set({ glyph = "⚠", title = "No price source",
-      body = "Install Auctionator or TradeSkillMaster and scan the Auction House to compare professions." })
+    self.empty:Set(Kit.NO_PRICE_SOURCE)
     self.empty:Show()
     return
   end
@@ -176,22 +163,22 @@ function Screen:Render()
         cell.bg:SetColor(T.hex("94a3b8", 0.04))
         cell.value:SetText(self.loading and "…" or "—")
         Kit.SetTextColor(cell.value, C.textFaint)
-        cell.sub:SetText(self.loading and "pricing" or "nothing profitable")
+        cell.sub:SetText(self.loading and "" or "nothing profitable")
       end
     end
   end
 
   local hero = self.hero
   if best then
-    hero.title:SetText(bestProf.name)
-    hero.body:SetText(best.recipe.name .. "  ·  +" .. PP.FormatMoney(best.profit, { noCopper = true })
-      .. " per craft  ·  learn at " .. (best.learnEstimated and "~" or "") .. best.learn)
-    hero.action:Show()
-    hero.action:SetScript("OnClick", function() PP.Window:Open("profit", { prof = bestProf.id, filter = "all" }) end)
+    hero:Set({ label = "Pays best at 300", title = bestProf.name,
+      body = best.recipe.name .. " earns " .. PP.FormatMoney(best.profit, { noCopper = true }) .. " per craft. You can learn it at "
+        .. (best.learnEstimated and "about " or "") .. best.learn .. ".",
+      action = { label = "View crafts", onClick = function() PP.Window:Open("profit", { prof = bestProf.id, filter = "all" }) end } })
+  elseif self.loading then
+    hero:Set({ label = "Pays best at 300", title = "Working it out", body = "Pricing every recipe from your last scan." })
   else
-    hero.title:SetText(self.loading and "Comparing professions…" or "No profitable crafts found")
-    hero.body:SetText(self.loading and "Pricing every recipe against your latest scan." or "Scan the Auction House for fresher prices.")
-    hero.action:Hide()
+    hero:Set({ label = "Pays best at 300", title = "Nothing profitable right now",
+      body = "No craft sells for more than its reagents. A fresh scan may change that." })
   end
   self:Layout(self.w, self.h, self.compact)
 end
@@ -208,8 +195,7 @@ function Screen:Layout(w, _, compact)
 
   self.hero:ClearAllPoints()
   self.hero:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
-  self.hero:SetWidth(inner)
-  y = y - self.hero:GetHeight() - 16
+  y = y - self.hero:Fit(inner) - 16
 
   local grid = self.grid
   local nameW = compact and 48 or math.max(170, math.floor(inner * 0.24))

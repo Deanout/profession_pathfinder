@@ -7,6 +7,8 @@ local C = T.color
 -- questing, grouped by where to get the rest. Exports the AH part to an Auctionator list.
 local Screen = {
   id = "shopping",
+  icon = "Interface\\Icons\\INV_Misc_Bag_10",
+  group = "Leveling",
   label = "Shopping",
   glyph = "$",
   question = "What do I need to buy, and where?",
@@ -132,7 +134,7 @@ end
 ---------------------------------------------------------------------------
 function Screen:Create(frame)
   self.context = Kit.Text(frame, { size = "md", weight = "semibold" })
-  self.changeRoute = Kit.Button(frame, { variant = "ghost", size = "sm", height = 24, text = "Change route  →",
+  self.changeRoute = Kit.Button(frame, { variant = "ghost", size = "sm", height = 24, text = "Change route",
     onClick = function() PP.Window:Open("route") end })
 
   -- Gathering card ---------------------------------------------------------
@@ -216,9 +218,9 @@ function Screen:Header(i)
   if h then return h end
   h = CreateFrame("Frame", nil, self.scroll.content)
   h:SetHeight(SECTION_H)
-  h.text = Kit.Text(h, { size = "xs", weight = "semibold", color = C.textFaint })
+  h.text = Kit.SectionLabel(h)
   h.text:SetPoint("BOTTOMLEFT", 4, 8)
-  h.total = Kit.Text(h, { size = "xs", weight = "semibold", color = C.textFaint, justify = "RIGHT" })
+  h.total = Kit.Text(h, { size = "sm", weight = "semibold", color = C.textMuted, justify = "RIGHT" })
   h.total:SetPoint("BOTTOMRIGHT", -12, 8)
   self.headers[i] = h
   return h
@@ -241,8 +243,7 @@ function Screen:Refresh()
   self.gather.useSupply:SetValue(settings().useSupply)
 
   if not PP.Pricing:HasAuctionSource() then
-    return self:ShowEmpty({ glyph = "⚠", title = "No price source",
-      body = "Install Auctionator or TradeSkillMaster and scan the Auction House to build a shopping list." })
+    return self:ShowEmpty(Kit.NO_PRICE_SOURCE)
   end
   if from >= target then
     return self:ShowEmpty({ glyph = "✓", title = "Nothing to buy", body = "You're already at " .. target .. "." })
@@ -276,8 +277,7 @@ function Screen:RenderGathering(plan)
   local name, zone = zoneLabel(mapID)
   local level = UnitLevel("player")
   local zoneText = name
-  if zone then zoneText = zoneText .. "  ·  levels " .. zone.min .. "–" .. zone.max end
-  zoneText = zoneText .. "  ·  you're " .. level
+  if zone then zoneText = zoneText .. " (levels " .. zone.min .. "–" .. zone.max .. ")" end
   card.zone:SetText(zoneText)
   card.tip:SetText("")
   card.basis:SetText("")
@@ -288,11 +288,11 @@ function Screen:RenderGathering(plan)
     local parts = {}
     for prof, value in pairs(missed) do
       if value > 0 then
-        parts[#parts + 1] = PP.Data.GatherByKey[prof].name .. " could cover ≈ "
+        parts[#parts + 1] = PP.Data.GatherByKey[prof].name .. " could cover about "
           .. PP.FormatMoney(value, { noCopper = true }) .. " of this route"
       end
     end
-    card.body:SetText(#parts > 0 and (table.concat(parts, ".  ") .. ".")
+    card.body:SetText(#parts > 0 and (table.concat(parts, ". ") .. ".")
       or "You have no gathering skill, so everything comes from bags and buying.")
     return
   end
@@ -318,9 +318,9 @@ function Screen:RenderGathering(plan)
   if not settings().useSupply then
     card.body:SetText("Turn on \"Count bags & gathering\" to plan around what you gather.")
   elseif #parts == 0 then
-    card.body:SetText("Nothing you can gather here is known yet. Gather a few nodes and this fills in.")
+    card.body:SetText("No gathering data for this zone yet. It fills in as you gather.")
   else
-    card.body:SetText("In " .. settings().gatherHours .. "h here you'll likely gather  " .. table.concat(parts, "  ·  "))
+    card.body:SetText("In " .. settings().gatherHours .. " hours here you'll likely gather " .. table.concat(parts, ", ") .. ".")
   end
 
   local basis = supply and supply.basis
@@ -328,14 +328,14 @@ function Screen:RenderGathering(plan)
     card.basis:SetText(string.format("Based on %.1f h of your own gathering here%s.", basis.historySeconds / 3600,
       basis.historySeconds < 3600 and ", blended with typical node counts" or ""))
   elseif PP.Gathering:HasNodeData() then
-    card.basis:SetText("Estimated from GatherMate2's node counts at a questing pace. Your own gathering refines it.")
+    card.basis:SetText("Estimated from GatherMate2's node counts until you've gathered here yourself.")
   else
-    card.basis:SetText("Install GatherMate2 for estimates before you've gathered here; until then it learns as you gather.")
+    card.basis:SetText("Learned from your own gathering. GatherMate2 adds estimates for new zones.")
   end
 
   -- Level-aware suggestion: a better zone for your level and this route.
   if zone and level > zone.max + 4 then
-    card.tip:SetText("You've outleveled " .. name .. "; you'll likely move on soon.")
+    card.tip:SetText("You've outleveled " .. name .. ".")
   end
   if plan and plan.needs then
     local ranked = PP.Gathering:ZonesForLevel(level, plan.needs, settings().gatherHours, skills)
@@ -343,9 +343,9 @@ function Screen:RenderGathering(plan)
     local here
     for _, z in ipairs(ranked) do if z.mapID == mapID then here = z end end
     if best and best.mapID ~= mapID and best.value > (here and here.value or 0) * 1.25 then
-      card.tip:SetText("Better for your level and this route: " .. best.zone.name .. " (levels " .. best.zone.min
-        .. "–" .. best.zone.max .. "), ≈ " .. PP.FormatMoney(best.value, { noCopper = true }) .. " of reagents in "
-        .. settings().gatherHours .. "h.")
+      card.tip:SetText("Better for you: " .. best.zone.name .. " (levels " .. best.zone.min .. "–" .. best.zone.max
+        .. "), about " .. PP.FormatMoney(best.value, { noCopper = true }) .. " of this route's reagents in "
+        .. settings().gatherHours .. " hours.")
     end
   end
 end
@@ -387,7 +387,7 @@ function Screen:Render()
     if #sectionLines > 0 then
       headN = headN + 1
       local h = self:Header(headN)
-      h.text:SetText(section.title:upper())
+      h.text:SetText(section.title)
       h.total:SetText((section.key == "ah" or section.key == "vendor")
         and PP.FormatMoney(sectionTotal, { noCopper = true, plain = true }) or "")
       h:Show()
@@ -400,8 +400,8 @@ function Screen:Render()
         row.name:SetText(PP.Data.ItemName(line.itemID, true))
         local sub = { "need " .. line.need }
         if line.have > 0 then sub[#sub + 1] = "have " .. line.have end
-        if line.gather > 0 then sub[#sub + 1] = "gather ~" .. line.gather end
-        row.sub:SetText(table.concat(sub, "  ·  "))
+        if line.gather > 0 then sub[#sub + 1] = "gather about " .. line.gather end
+        row.sub:SetText(table.concat(sub, ", "))
         local covered = line.section == "covered"
         row.qty:SetText(covered and "✓" or ("×" .. line.buy))
         Kit.SetTextColor(row.qty, covered and C.success or C.text)

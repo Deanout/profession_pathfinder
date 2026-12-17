@@ -7,7 +7,9 @@ local C = T.color
 -- the money jumps), then the crafts themselves, sortable, filtered to what you can make now.
 local Screen = {
   id = "profit",
-  label = "Profit",
+  icon = "Interface\\Icons\\Trade_BlackSmithing",
+  group = "Gold",
+  label = "Crafts",
   glyph = "↑",
   question = "What can I craft for profit?",
 }
@@ -28,12 +30,12 @@ local function signedMoney(copper)
 end
 
 local function liquidityText(e)
-  if e.channel ~= "AH" then return "to a vendor" end
+  if e.channel ~= "AH" then return "vendor price" end
   if e.saleRate then return math.floor(e.saleRate * 100 + 0.5) .. "% of listings sell" end
   local days = e.ageDays
-  if not days then return "not seen lately" end
-  if days == 0 then return "seen today" end
-  return "seen " .. days .. "d ago"
+  if not days then return "not listed lately" end
+  if days == 0 then return "listed today" end
+  return "listed " .. days .. (days == 1 and " day ago" or " days ago")
 end
 
 ---------------------------------------------------------------------------
@@ -216,8 +218,8 @@ function Screen:FillRow(row, e)
     anchor = b
   end
 
-  row.sub:SetText("costs " .. PP.FormatMoney(e.cost) .. "  →  sells " .. PP.FormatMoney(e.revenue)
-    .. "  ·  " .. liquidityText(e))
+  row.sub:SetText("Costs " .. PP.FormatMoney(e.cost) .. ", sells for " .. PP.FormatMoney(e.revenue)
+    .. ", " .. liquidityText(e))
   row.profit:SetText(signedMoney(e.profit))
   Kit.SetTextColor(row.profit, e.profit >= 0 and C.success or C.danger)
   row.margin:SetText(e.margin and (math.floor(e.margin * 100 + 0.5) .. "% margin") or "free to make")
@@ -241,8 +243,7 @@ function Screen:Refresh()
   self.profSelect:SetValue(profID)
   if not PP.Pricing:HasAuctionSource() then
     self.evals = nil
-    return self:ShowEmpty({ glyph = "⚠", title = "No price source",
-      body = "Install Auctionator or TradeSkillMaster and scan the Auction House to see what sells." })
+    return self:ShowEmpty(Kit.NO_PRICE_SOURCE)
   end
   self.loadingProf = profID
   -- Keep showing the last result for this profession while it re-prices (no flicker on loot).

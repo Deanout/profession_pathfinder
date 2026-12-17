@@ -71,6 +71,8 @@ character shows that milestone as "claimed". Its route cost then counts only tow
    - Gold per hour from killing mobs, measured as you play: per zone and per mob type, from
      looted coin + items valued at AH (after cut) or vendor price, over active time in the zone.
    - Ranked list: "Best farms you've done", plus "Unproven" spots with too little data to trust.
+   - Drops: gray and white items count at vendor price, except trade goods (cloth, leather, herbs,
+     ore...), which count at their AH price. Green and better use AH price when it beats vendor.
    - Per spot: gold/hour, kills/hour, top drops by value, and how that splits between coin, vendor
      trash and AH items (AH items take time to sell, so show both "instant" and "if sold" gold/hour).
    - Skinning/gathering on the same mobs counts toward the spot. Uses the same per-zone activity

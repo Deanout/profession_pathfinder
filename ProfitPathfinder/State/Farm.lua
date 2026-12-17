@@ -7,7 +7,7 @@ local _, PP = ...
 --     mobs = { [npcID] = { time, kills, loots, coin, items } },
 --   }
 --   PP.db.farm.mobs[npcID] = { name, min, max }  -- levels seen on target/mouseover
---   PP.db.farm.items[itemID] = { sell, quality, bind }  -- item info, cached for drops the client forgets
+--   PP.db.farm.items[itemID] = { sell, quality, bind, class }  -- item info, cached for drops the client forgets
 -- Kills are detected without the combat log (addons may not register its event on
 -- this client: trying shows "blocked from an action only available to the Blizzard UI"). A kill is a
 -- mob you see die as your target, mouseover or nameplate without another player's tag, or a corpse
@@ -62,9 +62,10 @@ end
 
 -- Caches what the client knows about an item (sell price, quality, binding).
 function Farm:CacheItem(itemID)
-  if PP.db.farm.items[itemID] or not GetItemInfo then return end
-  local name, _, quality, _, _, _, _, _, _, _, sell, _, _, bind = GetItemInfo(itemID)
-  if name then PP.db.farm.items[itemID] = { sell = sell or 0, quality = quality, bind = bind } end
+  local cached = PP.db.farm.items[itemID]
+  if (cached and cached.class) or not GetItemInfo then return end
+  local name, _, quality, _, _, _, _, _, _, _, sell, class, _, bind = GetItemInfo(itemID)
+  if name then PP.db.farm.items[itemID] = { sell = sell or 0, quality = quality, bind = bind, class = class } end
 end
 
 function Farm:RecordKill(guid, name, mapID)

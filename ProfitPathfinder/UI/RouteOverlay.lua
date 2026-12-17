@@ -55,7 +55,7 @@ function Overlay:Build()
   f:Hide()
   self.frame = f
 
-  f.eyebrow = Kit.Text(f, { size = "xs", weight = "semibold", color = C.accent, text = "PROFIT PATHFINDER" })
+  f.eyebrow = Kit.Text(f, { size = "sm", weight = "medium", color = C.accent, text = "Profit Pathfinder" })
   f.eyebrow:SetPoint("TOPLEFT", 14, -12)
   f.close = Kit.Button(f, { variant = "ghost", size = "sm", height = 20, text = "×",
     tooltip = "Hide this panel. /pp overlay brings it back.",
@@ -69,7 +69,7 @@ function Overlay:Build()
   f.title:SetPoint("TOPLEFT", f.eyebrow, "BOTTOMLEFT", 0, -6)
   f.title:SetPoint("RIGHT", -14, 0)
 
-  f.nowLabel = Kit.Text(f, { size = "xs", weight = "semibold", color = C.textFaint, text = "NOW" })
+  f.nowLabel = Kit.SectionLabel(f, "Now")
   f.icon = Kit.Icon(f, 28)
   f.step = Kit.Text(f, { size = "base", weight = "semibold", wrap = true })
   f.stepSub = Kit.Text(f, { size = "sm", color = C.textMuted })
@@ -85,11 +85,11 @@ function Overlay:Build()
     f.reagents[i] = line
   end
   f.cover = Kit.Text(f, { size = "sm", wrap = true })
-  f.nextLabel = Kit.Text(f, { size = "xs", weight = "semibold", color = C.textFaint, text = "THEN" })
+  f.nextLabel = Kit.SectionLabel(f, "Then")
   f.next = {}
   for i = 1, NEXT_STEPS do f.next[i] = Kit.Text(f, { size = "sm", color = C.textMuted }) end
   f.message = Kit.Text(f, { size = "sm", color = C.textMuted, wrap = true })
-  f.open = Kit.Button(f, { variant = "secondary", size = "sm", height = 26, text = "Open route  →",
+  f.open = Kit.Button(f, { variant = "secondary", size = "sm", height = 26, text = "Open route",
     onClick = function()
       local prof = self.prof
       PP.Window:Open("route", prof and { prof = prof.id, target = self.target } or nil)
@@ -130,7 +130,7 @@ function Overlay:Update()
       if self.prof == prof then self:Render(plans[1]) end
     end)
   else
-    self:Render(nil, "Install Auctionator or TSM and scan the Auction House to plan a route.")
+    self:Render(nil, Kit.NO_PRICE_SOURCE.body)
   end
   f:Show()
 end
@@ -182,7 +182,7 @@ function Overlay:Render(plan, message)
       if short == 0 then
         f.cover:SetText("|cff34d399✓|r Your bags cover all " .. seg.craftCount .. ".")
       else
-        f.cover:SetText("You can make " .. canMake .. " now. Shopping lists the rest.")
+        f.cover:SetText("You can make " .. canMake .. " now. The Shopping screen lists the rest.")
       end
     end
   end
@@ -194,7 +194,7 @@ function Overlay:Render(plan, message)
       if s.kind == "train" then
         text:SetText(s.at .. "  Train " .. s.rank.name)
       else
-        text:SetText(s.from .. " → " .. s.to .. "   " .. s.craftCount .. "× " .. s.cand.recipe.name)
+        text:SetText(s.craftCount .. "× " .. s.cand.recipe.name .. "  |cff64748b" .. s.from .. " → " .. s.to .. "|r")
       end
       text:Show()
     else

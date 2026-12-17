@@ -47,7 +47,14 @@ tools/make_media.py    regenerate Media/*.tga (rounded corners, icon mask)
 
 - Long work goes through `PP.Planner:Request` / `PP:RunAsync` and calls `PP:Yield()`, so the game never hitches.
 - UI never hard-codes colors or sizes. Use `PP.Theme` tokens.
-- Fonts: Inter (OFL), bundled in `Media/Fonts`. Glyphs known to exist: — → × · ✓ ✗ ≈ ⌄ ⚠ ★ ↑ ◇ ◆ ● ○ …. Check the font before
+- UI style, so screens read as one app:
+  - Only the Briefing uses the accent `Kit.Callout`; other screens summarize with a neutral one.
+  - Labels and section headings are sentence case (`Kit.SectionLabel`). Only badges are ALL CAPS.
+  - Buttons are plain verbs ("Open route", "View crafts"), with no trailing arrows. "→" means a skill range only.
+  - Write sentences, not "·"-chained facts. Say "about" instead of "≈".
+  - Use `Kit.NO_PRICE_SOURCE` for the missing-AH-addon state.
+  - Screens declare `icon` (a game icon path, glyph fallback), `group` ("Leveling" / "Gold") or `pinned`.
+- Fonts: Inter (OFL), bundled in `Media/Fonts`. Glyphs known to exist: — → × · ✓ ✗ ≈ ⌄ › ⚠ ★ ↑ ◇ ◆ ● ○ …. Check the font before
   using other symbols.
 
 ## Game data

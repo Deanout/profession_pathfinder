@@ -9,12 +9,15 @@ local Window = { screens = {}, order = {} }
 PP.Window = Window
 
 local SIDEBAR_W = 196
-local HEADER_H = 72
+local HEADER_H = 64
+-- Sidebar groups, in order. Screens name their group; screens without one sit at the top, except
+-- `pinned` screens, which sit at the bottom of the sidebar.
+local GROUPS = { "Leveling", "Gold" }
 local COMPACT_W = 700
 local PAD = T.space(5)
 
--- screen = { id, label, glyph, question, Create(self, frame), OnShow(self, args),
---            Layout(self, w, h, compact), Refresh(self) }
+-- screen = { id, label, short, icon, glyph, group, pinned, question, Create(self, frame),
+--            OnShow(self, args), Layout(self, w, h, compact), Refresh(self) }
 function Window:Register(screen)
   self.screens[screen.id] = screen
   table.insert(self.order, screen.id)
@@ -37,24 +40,37 @@ end
 
 local function navButton(parent, screen, onClick)
   local b = CreateFrame("Button", nil, parent)
-  b:SetHeight(36)
+  b:SetHeight(32)
   b.bg = Kit.RoundRect(b, { radius = T.radius.md, color = C.raised })
   b.bar = b:CreateTexture(nil, "ARTWORK")
   b.bar:SetTexture(T.media.white)
   b.bar:SetVertexColor(unpack(C.accent))
   b.bar:SetSize(3, 18)
   b.bar:SetPoint("LEFT", 0, 0)
-  b.glyph = Kit.Text(b, { size = "md", color = C.textMuted, justify = "CENTER", text = screen.glyph })
-  b.glyph:SetPoint("LEFT", 12, 0)
-  b.glyph:SetWidth(18)
+  -- A game icon when the client has it; the screen's glyph otherwise.
+  local hasIcon = screen.icon and (not GetFileIDFromPath or GetFileIDFromPath(screen.icon) ~= nil)
+  if hasIcon then
+    b.icon = Kit.Icon(b, 18)
+    b.icon:SetTexture(screen.icon)
+    b.icon:SetPoint("LEFT", 12, 0)
+  else
+    b.glyph = Kit.Text(b, { size = "md", color = C.textMuted, justify = "CENTER", text = screen.glyph })
+    b.glyph:SetPoint("LEFT", 12, 0)
+    b.glyph:SetWidth(18)
+  end
   b.label = Kit.Text(b, { size = "base", weight = "medium", color = C.textMuted, text = screen.label })
-  b.label:SetPoint("LEFT", b.glyph, "RIGHT", 10, 0)
+  b.label:SetPoint("LEFT", b.icon or b.glyph, "RIGHT", 10, 0)
   function b:SetSelected(selected)
     self.selected = selected
     self.bg:SetShown(selected)
     self.bar:SetShown(selected)
     Kit.SetTextColor(self.label, selected and C.text or C.textMuted)
-    Kit.SetTextColor(self.glyph, selected and C.accent or C.textFaint)
+    if self.icon then
+      self.icon:SetDesaturated(not selected)
+      self.icon:SetAlpha(selected and 1 or 0.6)
+    else
+      Kit.SetTextColor(self.glyph, selected and C.accent or C.textFaint)
+    end
   end
   b:SetScript("OnEnter", function(self) if not self.selected then Kit.SetTextColor(self.label, C.text) end end)
   b:SetScript("OnLeave", function(self) if not self.selected then Kit.SetTextColor(self.label, C.textMuted) end end)
@@ -73,9 +89,9 @@ function Window:Build()
   f:SetResizable(true)
   f:EnableMouse(true)
   if f.SetResizeBounds then
-    f:SetResizeBounds(520, 440, 1400, 1000)
+    f:SetResizeBounds(520, 480, 1400, 1000)
   else
-    f:SetMinResize(520, 440)
+    f:SetMinResize(520, 480)
     f:SetMaxResize(1400, 1000)
   end
   Kit.Surface(f, { color = C.bg, border = C.borderStrong, radius = T.radius.xl })
@@ -112,24 +128,44 @@ function Window:Build()
   dot:SetPoint("TOPLEFT", 18, -26)
   local brand = Kit.Text(sidebar, { size = "md", weight = "bold", text = "Profit Pathfinder" })
   brand:SetPoint("LEFT", dot, "RIGHT", 8, 0)
-  local tagline = Kit.Text(sidebar, { size = "sm", color = C.textFaint, text = "Level smart. Craft for profit." })
-  tagline:SetPoint("TOPLEFT", dot, "BOTTOMLEFT", 0, -10)
 
   self.nav = {}
-  local y = -86
-  for _, id in ipairs(self.order) do
-    local screen = self.screens[id]
-    local b = navButton(sidebar, screen, function() self:Open(id) end)
+  local y = -56
+  local function addButton(id)
+    local b = navButton(sidebar, self.screens[id], function() self:Open(id) end)
     b:SetPoint("TOPLEFT", 10, y)
     b:SetPoint("TOPRIGHT", -10, y)
     self.nav[id] = b
-    y = y - 40
+    y = y - 35
+  end
+  for _, id in ipairs(self.order) do
+    local screen = self.screens[id]
+    if not screen.group and not screen.pinned then addButton(id) end
+  end
+  for _, group in ipairs(GROUPS) do
+    y = y - 10
+    local label = Kit.Text(sidebar, { size = "xs", weight = "semibold", color = C.textFaint, text = group })
+    label:SetPoint("TOPLEFT", 22, y)
+    y = y - 18
+    for _, id in ipairs(self.order) do
+      if self.screens[id].group == group then addButton(id) end
+    end
   end
 
   local footer = Kit.Text(sidebar, { size = "xs", color = C.textFaint, wrap = true })
   footer:SetPoint("BOTTOMLEFT", 18, 16)
   footer:SetPoint("BOTTOMRIGHT", -18, 16)
-  footer:SetText("v" .. PP.version .. "  ·  data " .. (PP.Data.build or "?"))
+  footer:SetText("v" .. PP.version)
+  local pinnedY = 40
+  for _, id in ipairs(self.order) do
+    if self.screens[id].pinned then
+      local b = navButton(sidebar, self.screens[id], function() self:Open(id) end)
+      b:SetPoint("BOTTOMLEFT", 10, pinnedY)
+      b:SetPoint("BOTTOMRIGHT", -10, pinnedY)
+      self.nav[id] = b
+      pinnedY = pinnedY + 35
+    end
+  end
 
   -- Header ---------------------------------------------------------------
   local header = CreateFrame("Frame", nil, f)
@@ -143,10 +179,8 @@ function Window:Build()
     savePosition(f)
   end)
 
-  self.eyebrow = Kit.Text(header, { size = "xs", weight = "semibold", color = C.accent })
-  self.eyebrow:SetPoint("TOPLEFT", PAD, -20)
   self.question = Kit.Text(header, { size = "xl", weight = "semibold" })
-  self.question:SetPoint("TOPLEFT", self.eyebrow, "BOTTOMLEFT", 0, -6)
+  self.question:SetPoint("TOPLEFT", PAD, -24)
 
   local close = Kit.IconButton(header, "×", function() f:Hide() end)
   close:SetPoint("TOPRIGHT", -12, -14)
@@ -157,7 +191,7 @@ function Window:Build()
     tt:SetText(s.label, 1, 1, 1)
     if s.source then tt:AddLine("Source: " .. s.source, 0.8, 0.8, 0.8) end
     if s.detail then tt:AddLine(s.detail, 0.8, 0.8, 0.8, true) end
-    tt:AddLine("Click for Data Health.", 0.6, 0.6, 0.6)
+    tt:AddLine("Click to open Data Health.", 0.6, 0.6, 0.6)
   end)
   self.status:SetScript("OnMouseUp", function() self:Open("health") end)
   self.question:SetPoint("RIGHT", self.status, "LEFT", -12, 0)
@@ -243,7 +277,6 @@ function Window:Open(id, args)
     screen:Create(screen.frame)
   end
   self.current = id
-  self.eyebrow:SetText(screen.label:upper())
   self.question:SetText(screen.question)
   self.frame:Show()
   screen.frame:Show()

@@ -6,7 +6,9 @@ local C = T.color
 -- A hero card with the single best next point, account progress, and a profession x milestone grid.
 local Screen = {
   id = "legacy",
-  label = "Legacy Board",
+  icon = "Interface\\Icons\\INV_Misc_Book_09",
+  group = "Leveling",
+  label = "Legacy Points",
   short = "Legacy",
   glyph = "★",
   question = "Which Legacy Points are cheapest to claim?",
@@ -28,20 +30,8 @@ function Screen:Create(frame)
   self.scroll:SetAllPoints(frame)
   local content = self.scroll.content
 
-  -- Hero: the one recommendation -----------------------------------------
-  local hero = Kit.Card(content, { color = C.accentSoft, border = T.hex("38bdf8", 0.35), radius = T.radius.xl })
-  self.hero = hero
-  hero:SetHeight(104)
-  hero.eyebrow = Kit.Text(hero, { size = "xs", weight = "semibold", color = C.accent, text = "CHEAPEST NEXT POINT" })
-  hero.eyebrow:SetPoint("TOPLEFT", 20, -18)
-  hero.title = Kit.Text(hero, { size = "xxl", weight = "bold" })
-  hero.title:SetPoint("TOPLEFT", hero.eyebrow, "BOTTOMLEFT", 0, -8)
-  hero.body = Kit.Text(hero, { size = "base", color = C.textMuted })
-  hero.body:SetPoint("TOPLEFT", hero.title, "BOTTOMLEFT", 0, -8)
-  hero.action = Kit.Button(hero, { variant = "primary", text = "Plan this route  →", height = 34 })
-  hero.action:SetPoint("RIGHT", -20, 0)
-  hero.body:SetPoint("RIGHT", hero.action, "LEFT", -16, 0)
-  hero.title:SetPoint("RIGHT", hero.action, "LEFT", -16, 0)
+  -- Summary: the cheapest unclaimed point ----------------------------------
+  self.hero = Kit.Callout(content)
 
   -- Account progress -------------------------------------------------------
   self.progressLabel = Kit.Text(content, { size = "base", weight = "medium" })
@@ -53,10 +43,10 @@ function Screen:Create(frame)
   local grid = Kit.Card(content, { radius = T.radius.xl })
   self.grid = grid
   grid.headers = {}
-  grid.headers.name = Kit.Text(grid, { size = "xs", weight = "semibold", color = C.textFaint, text = "PROFESSION" })
+  grid.headers.name = Kit.Text(grid, { size = "sm", weight = "semibold", color = C.textMuted, text = "Profession" })
   for i, m in ipairs(PP.Data.LEGACY_MILESTONES) do
-    grid.headers[i] = Kit.Text(grid, { size = "xs", weight = "semibold", color = C.textFaint,
-      text = m .. "  ·  " .. MILESTONE_NAMES[m]:upper() })
+    grid.headers[i] = Kit.Text(grid, { size = "sm", weight = "semibold", color = C.textMuted,
+      text = m .. " " .. MILESTONE_NAMES[m] })
   end
 
   self.rows = {}
@@ -74,8 +64,8 @@ function Screen:Create(frame)
   end
 
   self.hint = Kit.Text(content, { size = "sm", color = C.textFaint, wrap = true,
-    text = "Costs are reagents bought at current prices, from your character's current skill. "
-      .. "Click a milestone to see its route. Right-click to mark it claimed if you earned it on a character this addon hasn't seen." })
+    text = "Costs are reagents at today's prices, from this character's skill. Right-click a milestone to mark it"
+      .. " claimed if you earned it on a character the addon hasn't seen." })
 
   self.empty = Kit.EmptyState(frame)
   self.empty:SetPoint("CENTER")
@@ -136,8 +126,7 @@ end
 
 function Screen:Refresh()
   if not PP.Pricing:HasAuctionSource() then
-    self:ShowEmpty({ glyph = "⚠", title = "No price source",
-      body = "Profit Pathfinder prices reagents with Auctionator or TradeSkillMaster. Install one, scan the Auction House, then come back." })
+    self:ShowEmpty(Kit.NO_PRICE_SOURCE)
     return
   end
   self.empty:Hide()
@@ -202,16 +191,16 @@ function Screen:Render()
       elseif not cell.plan then
         cell.value:SetText(self.loading and "…" or "—")
         Kit.SetTextColor(cell.value, C.textFaint)
-        cell.sub:SetText(self.loading and "calculating" or "")
+        cell.sub:SetText("")
       elseif cell.plan.gapAt then
         cell.value:SetText("Needs prices")
         Kit.SetTextColor(cell.value, C.warning)
-        cell.sub:SetText("gap at " .. cell.plan.gapAt .. "–" .. cell.plan.gapEnd)
+        cell.sub:SetText("no recipe for " .. cell.plan.gapAt .. "–" .. cell.plan.gapEnd)
       else
-        cell.value:SetText("≈ " .. PP.FormatMoney(cell.plan.spend, { noCopper = true }))
+        cell.value:SetText(PP.FormatMoney(cell.plan.spend, { noCopper = true }))
         Kit.SetTextColor(cell.value, C.text)
         local pts = cell.plan.points
-        cell.sub:SetText("from " .. cell.plan.from .. (pts > 1 and ("  ·  " .. pts .. " points") or ""))
+        cell.sub:SetText(pts > 1 and (pts .. " points from " .. cell.plan.from) or ("from " .. cell.plan.from))
         local v = perPoint(cell.plan)
         if v and (not bestValue or v < bestValue) then bestValue, bestCell = v, cell end
       end
@@ -222,39 +211,35 @@ function Screen:Render()
   if bestCell then
     bestCell.best:Show()
     local plan = bestCell.plan
-    hero.title:SetText(plan.prof.name .. "  " .. plan.from .. " → " .. plan.target)
-    local points = plan.points == 1 and "1 Legacy Point" or (plan.points .. " Legacy Points")
-    hero.body:SetText("≈ " .. PP.FormatMoney(plan.spend, { noCopper = true }) .. " in reagents  ·  "
-      .. plan.crafts .. " crafts  ·  " .. points)
-    hero.action:Show()
-    hero.action:SetScript("OnClick", function() openRoute(plan.prof.id, plan.target) end)
+    local points = plan.points == 1 and "1 point" or (plan.points .. " points")
+    hero:Set({ label = "Cheapest unclaimed", title = plan.prof.name .. " " .. plan.from .. " → " .. plan.target,
+      body = points .. " for about " .. PP.FormatMoney(plan.spend, { noCopper = true }) .. " in reagents, "
+        .. plan.crafts .. " crafts.",
+      action = { label = "Plan route", onClick = function() openRoute(plan.prof.id, plan.target) end } })
   elseif self.loading then
-    hero.title:SetText("Finding the cheapest point…")
-    hero.body:SetText("Pricing every recipe against your latest scan.")
-    hero.action:Hide()
+    hero:Set({ label = "Cheapest unclaimed", title = "Working it out", body = "Pricing every route from your last scan." })
   elseif claimed == total then
-    hero.title:SetText("All profession points claimed")
-    hero.body:SetText("Nothing left here. Nice work.")
-    hero.action:Hide()
+    hero:Set({ label = "Legacy Points", title = "All " .. total .. " claimed", body = "Every profession milestone on this account is done." })
   else
-    hero.title:SetText("Not enough price data")
-    hero.body:SetText("Scan the Auction House so routes can be priced, then reopen this window.")
-    hero.action:Hide()
+    hero:Set({ label = "Cheapest unclaimed", title = "Not enough price data",
+      body = "Scan the Auction House so routes can be priced." })
   end
+  self:Layout(self.w, self.h, self.compact)
 end
 
 ---------------------------------------------------------------------------
 -- Layout
 ---------------------------------------------------------------------------
-function Screen:Layout(w, _, compact)
+function Screen:Layout(w, h, compact)
+  if not w then return end
+  self.w, self.h, self.compact = w, h, compact
   local content = self.scroll.content
   local y = 0
   local inner = w - 8 -- leave room for the scrollbar
 
   self.hero:ClearAllPoints()
   self.hero:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
-  self.hero:SetWidth(inner)
-  y = y - self.hero:GetHeight() - 20
+  y = y - self.hero:Fit(inner) - 20
 
   self.progressLabel:ClearAllPoints()
   self.progressLabel:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
@@ -283,7 +268,7 @@ function Screen:Layout(w, _, compact)
     h:ClearAllPoints()
     h:SetPoint("TOPLEFT", nameW + 8 + (i - 1) * cellW + 10, -14)
     h:SetText(compact and tostring(PP.Data.LEGACY_MILESTONES[i]) or
-      (PP.Data.LEGACY_MILESTONES[i] .. "  ·  " .. MILESTONE_NAMES[PP.Data.LEGACY_MILESTONES[i]]:upper()))
+      (PP.Data.LEGACY_MILESTONES[i] .. " " .. MILESTONE_NAMES[PP.Data.LEGACY_MILESTONES[i]]))
   end
 
   for r, row in ipairs(self.rows) do

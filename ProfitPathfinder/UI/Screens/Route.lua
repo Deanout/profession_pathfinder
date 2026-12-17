@@ -6,6 +6,8 @@ local C = T.color
 -- Pick a profession and a target; get the cheapest step-by-step route from your current skill.
 local Screen = {
   id = "route",
+  icon = "Interface\\Icons\\INV_Misc_Map_01",
+  group = "Leveling",
   label = "Route",
   glyph = "→",
   question = "What's the cheapest way to level this?",
@@ -136,7 +138,7 @@ local function reagentLine(recipe)
   for _, r in ipairs(recipe.reagents) do
     parts[#parts + 1] = r[2] .. "× " .. PP.Data.ItemName(r[1])
   end
-  return table.concat(parts, "  ·  ")
+  return table.concat(parts, ", ")
 end
 
 function Screen:CreateRow(parent)
@@ -311,7 +313,7 @@ function Screen:ShowRowTooltip(row)
       and (" AH, " .. PP.FormatMoney(cand.vendorResale) .. " vendor") or " vendor"), 0.8, 0.8, 0.8, 1, 1, 1)
     local vendored = seg.craftCount - (seg.sold or 0)
     if seg.batch then
-      tt:AddLine("Make " .. seg.craftCount .. " and sell them on the AH: they're worth more there than the"
+      tt:AddLine("Make " .. seg.craftCount .. " and sell them on the AH. They earn more than the"
         .. " skill-ups cost.", 0.2, 0.83, 0.6, true)
     elseif (seg.sold or 0) > 0 then
       tt:AddLine("Sell " .. seg.sold .. " on the AH" .. (vendored > 0 and (", vendor the other " .. vendored) or "")
@@ -370,13 +372,12 @@ function Screen:Refresh()
   self.fromLabel:SetText(skill and ("from your skill " .. from) or "from 1 (not learned)")
   local excludedCount = 0
   for _ in pairs(settings().excluded) do excludedCount = excludedCount + 1 end
-  self.resetExcluded:SetText(excludedCount .. " left out  ·  reset")
+  self.resetExcluded:SetText("Restore " .. excludedCount .. " excluded")
   self.resetExcluded:SetShown(excludedCount > 0)
 
   if not PP.Pricing:HasAuctionSource() then
     self.plan = nil
-    self:ShowEmpty({ glyph = "⚠", title = "No price source",
-      body = "Install Auctionator or TradeSkillMaster, scan the Auction House, and your route appears here." })
+    self:ShowEmpty(Kit.NO_PRICE_SOURCE)
     return
   end
   if from >= target then

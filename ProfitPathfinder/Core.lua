@@ -227,8 +227,12 @@ SlashCmdList.PROFITPATHFINDER = function(msg)
   elseif msg == "tooltip" then
     PP.Tooltip:Toggle()
   elseif msg == "help" then
-    PP:Print("/pp - open/close   /pp route - route planner   /pp minimap - show/hide minimap button   /pp status - price sources")
-    PP:Print("/pp overlay - route panel next to the profession window   /pp tooltip - route needs on item tooltips")
+    PP:Print("/pp: open or close the window")
+    PP:Print("/pp route: open your route")
+    PP:Print("/pp status: price sources and data version")
+    PP:Print("/pp minimap: show or hide the minimap button")
+    PP:Print("/pp overlay: show or hide the route panel by the profession window")
+    PP:Print("/pp tooltip: show or hide route needs on item tooltips")
   else
     PP:Toggle()
   end

@@ -8,6 +8,7 @@ local Farm = {}
 PP.Farm = Farm
 
 local AH_CUT = 0.05
+local TRADESKILL_CLASS = 7 -- Enum.ItemClass.Tradegoods: cloth, leather, herbs, ore, meat...
 Farm.MIN_HOURS = 0.25 -- a spot is "proven" after 15 minutes of farming...
 Farm.MIN_KILLS = 20   -- ...and 20 kills
 Farm.TOP_DROPS = 5
@@ -35,6 +36,15 @@ local function itemInfo(itemID)
   return PP.db.farm.items[itemID] or {}
 end
 
+-- Does this drop sell on the AH? Green and better gear does. Gray and white drops go to a vendor,
+-- except trade goods (cloth, leather, herbs, ore...), which crafters buy. Soulbound never sells.
+function Farm.AuctionWorthy(itemID)
+  local info = itemInfo(itemID)
+  if info.bind == 1 then return false end
+  if PP.Data.Items[itemID] or info.class == TRADESKILL_CLASS then return true end
+  return info.quality ~= nil and info.quality >= 2
+end
+
 -- What one unit is worth: vendor sell price, and its best price with where it comes from.
 -- Returns vendor, best, channel ("AH" | "Vendor" | nil when worthless).
 function Farm.ItemValue(itemID)
@@ -42,8 +52,7 @@ function Farm.ItemValue(itemID)
   local data = PP.Data.Items[itemID]
   local vendor = info.sell or (data and data.sell) or 0
   local ah
-  -- Junk and soulbound items can't be auctioned.
-  if info.quality ~= 0 and info.bind ~= 1 then
+  if Farm.AuctionWorthy(itemID) then
     local price = PP.Pricing:AuctionPrice(itemID)
     ah = price and math.floor(price * (1 - AH_CUT)) or nil
   end

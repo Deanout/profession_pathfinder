@@ -182,7 +182,7 @@ Stub.itemInfo = {}
 function GetItemInfo(itemID)
   local i = Stub.itemInfo[itemID]
   if not i then return nil end
-  return i.name, nil, i.quality, nil, nil, nil, nil, nil, nil, nil, i.sell, nil, nil, i.bind
+  return i.name, nil, i.quality, nil, nil, nil, nil, nil, nil, nil, i.sell, i.class, nil, i.bind
 end
 
 -- Skills: Stub.skills = { { name = "Tailoring", rank = 112, max = 150 }, ... }

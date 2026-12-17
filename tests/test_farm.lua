@@ -169,6 +169,18 @@ test("gray items and soulbound drops are worth only their vendor price", functio
   eq(vendor, 200) eq(best, 2850) eq(channel, "AH")
 end)
 
+test("white drops are vendored, except trade goods", function()
+  Stub.itemInfo[999010] = { name = "Worn Shortsword", quality = 1, sell = 30 }
+  Stub.itemInfo[999011] = { name = "Ruined Leather Scraps", quality = 1, sell = 4, class = 7 }
+  Stub.prices[999010], Stub.prices[999011] = 9000, 900
+  local _, best, channel = PP.Farm.ItemValue(999010)
+  eq(best, 30) eq(channel, "Vendor")
+  _, best, channel = PP.Farm.ItemValue(999011)
+  eq(best, 855) eq(channel, "AH")
+  _, best, channel = PP.Farm.ItemValue(LINEN) -- a recipe reagent the addon knows
+  eq(channel, "AH")
+end)
+
 test("gray level follows the Classic formula", function()
   eq(PP.Farm.GrayLevel(5), 0)
   eq(PP.Farm.GrayLevel(20), 13)
@@ -236,8 +248,8 @@ test("Farm names the best proven spot and lists the rest", function()
   eq(screen.hero.title._text, "Westfall")
   local text = shownTexts(PP.Window.frame)
   truthy(text:find("Where should I farm for gold?", 1, true), "question in header")
-  truthy(text:find("BEST FARMS YOU'VE DONE", 1, true))
-  truthy(text:find("UNPROVEN", 1, true))
+  truthy(text:find("Your farms", 1, true))
+  truthy(text:find("Not enough data yet", 1, true))
   truthy(text:find("Duskwood", 1, true), "unproven spot listed")
 end)
 
@@ -269,11 +281,11 @@ test("spots outside your level are hidden until you ask for all levels", functio
   screen:Refresh()
   Stub.Drain()
   eq(screen.hero.title._text, "No proven farm yet")
-  truthy(screen.note._text:find("2 spots are hidden", 1, true))
+  truthy(screen.note._text:find("2 zones are hidden", 1, true))
   Stub.Click(screen.allLevels)
   local text = shownTexts(PP.Window.frame)
   truthy(text:find("Westfall", 1, true))
-  truthy(text:find("GRAY FOR YOU", 1, true))
+  truthy(text:find("TOO LOW", 1, true))
   Stub.Click(screen.allLevels)
   Stub.level = 20
 end)

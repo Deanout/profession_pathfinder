@@ -7,6 +7,8 @@ local C = T.color
 -- spot for your level first, then everything else. Nothing here is estimated: no data, no spot.
 local Screen = {
   id = "farm",
+  icon = "Interface\\Icons\\INV_Sword_04",
+  group = "Gold",
   label = "Farm",
   glyph = "◆",
   question = "Where should I farm for gold?",
@@ -51,14 +53,6 @@ local function shares(spot)
   return out
 end
 
-local function splitText(spot)
-  local s, parts = shares(spot), {}
-  for _, part in ipairs(SPLIT) do
-    if s[part.key] >= 0.005 then parts[#parts + 1] = part.label .. " " .. math.floor(s[part.key] * 100 + 0.5) .. "%" end
-  end
-  return table.concat(parts, " · ")
-end
-
 ---------------------------------------------------------------------------
 -- Build
 ---------------------------------------------------------------------------
@@ -77,19 +71,7 @@ function Screen:Create(frame)
   self.scroll = Kit.ScrollArea(frame)
   local content = self.scroll.content
 
-  local hero = Kit.Card(content, { color = C.accentSoft, border = T.hex("38bdf8", 0.35), radius = T.radius.xl })
-  self.hero = hero
-  hero:SetHeight(96)
-  hero.eyebrow = Kit.Text(hero, { size = "xs", weight = "semibold", color = C.accent, text = "BEST FARM AT YOUR LEVEL" })
-  hero.eyebrow:SetPoint("TOPLEFT", 20, -18)
-  hero.title = Kit.Text(hero, { size = "xxl", weight = "bold" })
-  hero.title:SetPoint("TOPLEFT", hero.eyebrow, "BOTTOMLEFT", 0, -8)
-  hero.value = Kit.Text(hero, { size = "xxl", weight = "bold", justify = "RIGHT" })
-  hero.value:SetPoint("TOPRIGHT", -20, -34)
-  hero.body = Kit.Text(hero, { size = "base", color = C.textMuted })
-  hero.body:SetPoint("TOPLEFT", hero.title, "BOTTOMLEFT", 0, -8)
-  hero.body:SetPoint("RIGHT", -20, 0)
-  hero.title:SetPoint("RIGHT", hero.value, "LEFT", -16, 0)
+  self.hero = Kit.Callout(content)
 
   self.sections, self.zoneRows, self.mobRows = {}, {}, {}
   self.note = Kit.Text(content, { size = "sm", color = C.textFaint, wrap = true })
@@ -100,7 +82,7 @@ end
 function Screen:Section(i)
   local s = self.sections[i]
   if s then return s end
-  s = Kit.Text(self.scroll.content, { size = "xs", weight = "semibold", color = C.textFaint })
+  s = Kit.SectionLabel(self.scroll.content)
   self.sections[i] = s
   return s
 end
@@ -214,8 +196,8 @@ function Screen:SpotTooltip(owner, spot, isZone)
   end
   if not spot.proven then
     tt:AddLine(" ")
-    tt:AddLine("Unproven: needs " .. math.floor(PP.Farm.MIN_HOURS * 60) .. " min and " .. PP.Farm.MIN_KILLS
-      .. " kills before it's ranked.", 0.98, 0.75, 0.14, true)
+    tt:AddLine("Ranked after " .. math.floor(PP.Farm.MIN_HOURS * 60) .. " minutes and " .. PP.Farm.MIN_KILLS
+      .. " kills here.", 0.98, 0.75, 0.14, true)
   end
   if isZone and #spot.mobs > 0 then
     tt:AddLine(" ")
@@ -245,17 +227,17 @@ end
 function Screen:FillZone(row, spot, mode)
   row.spot = spot
   row.name:SetText(spot.name)
-  row.chevron:SetText(#spot.mobs > 0 and (self.expanded[spot.mapID] and "⌄" or "→") or "")
+  row.chevron:SetText(#spot.mobs > 0 and (self.expanded[spot.mapID] and "⌄" or "›") or "")
   local level = levelText(spot)
   if spot.fit == "gray" then
-    row.level:Set("GRAY FOR YOU", "neutral")
+    row.level:Set("TOO LOW", "neutral")
   elseif spot.fit == "high" then
-    row.level:Set("HIGH LEVEL", "danger")
+    row.level:Set("TOO HIGH", "danger")
   else
     row.level:Set(level or "", "neutral")
   end
   row.level:SetShown(spot.fit ~= "ok" or level ~= nil)
-  row.proof:Set("UNPROVEN", "warning")
+  row.proof:Set("FEW KILLS", "warning")
   row.proof:SetShown(not spot.proven)
   row.proof:ClearAllPoints()
   row.proof:SetPoint("LEFT", row.level:IsShown() and row.level or row.name, "RIGHT", row.level:IsShown() and 4 or 8, 0)
@@ -265,9 +247,7 @@ function Screen:FillZone(row, spot, mode)
   row.value:SetText(perHour(main))
   Kit.SetTextColor(row.value, spot.proven and C.success or C.textMuted)
   row.other:SetText(perHour(other) .. (mode == "instant" and " if sold" or " instant"))
-  local split = splitText(spot)
-  row.sub:SetText(math.floor(spot.killsPerHour + 0.5) .. " kills/h  ·  " .. hoursText(spot.hours) .. " tracked"
-    .. (split ~= "" and ("  ·  " .. split) or ""))
+  row.sub:SetText(math.floor(spot.killsPerHour + 0.5) .. " kills/h over " .. hoursText(spot.hours))
 end
 
 function Screen:FillMob(row, spot, mode)
@@ -278,7 +258,7 @@ function Screen:FillMob(row, spot, mode)
   row.value:SetText(spot.hours > 0 and perHour(main) or "—")
   Kit.SetTextColor(row.value, spot.proven and C.text or C.textMuted)
   local top = spot.drops[1]
-  row.sub:SetText(spot.kills .. " kills" .. (top and ("  ·  best drop " .. PP.Data.ItemName(top.itemID)) or ""))
+  row.sub:SetText(spot.kills .. " kills" .. (top and (", best drop " .. PP.Data.ItemName(top.itemID)) or ""))
 end
 
 function Screen:Render()
@@ -308,20 +288,17 @@ function Screen:Render()
   PP.Farm.Sort(shown, mode)
 
   -- Hero
-  local hero = self.hero
   local best = PP.Farm.Best(shown, mode)
   if best then
-    hero.title:SetText(best.name)
-    hero.value:SetText(perHour(mode == "instant" and best.instantPerHour or best.perHour))
-    Kit.SetTextColor(hero.value, C.success)
     local top = best.drops[1]
-    hero.body:SetText(math.floor(best.killsPerHour + 0.5) .. " kills/h  ·  " .. hoursText(best.hours) .. " tracked"
-      .. (top and ("  ·  best drop " .. PP.Data.ItemName(top.itemID)) or ""))
+    self.hero:Set({ label = "Best at your level", title = best.name,
+      value = perHour(mode == "instant" and best.instantPerHour or best.perHour), valueColor = C.success,
+      body = math.floor(best.killsPerHour + 0.5) .. " kills an hour over " .. hoursText(best.hours) .. " of farming."
+        .. (top and (" Best drop: " .. PP.Data.ItemName(top.itemID) .. ".") or "") })
   else
-    hero.title:SetText("No proven farm yet")
-    hero.value:SetText("")
-    hero.body:SetText("A spot is ranked after " .. math.floor(PP.Farm.MIN_HOURS * 60) .. " minutes and "
-      .. PP.Farm.MIN_KILLS .. " kills there at your level.")
+    self.hero:Set({ label = "Best at your level", title = "No proven farm yet",
+      body = "A zone is ranked after " .. math.floor(PP.Farm.MIN_HOURS * 60) .. " minutes and " .. PP.Farm.MIN_KILLS
+        .. " kills there." })
   end
 
   -- Flat list of what to draw: sections, zone rows, and expanded mob rows.
@@ -340,8 +317,8 @@ function Screen:Render()
       end
     end
   end
-  addGroup("BEST FARMS YOU'VE DONE", proven)
-  addGroup("UNPROVEN: NOT ENOUGH DATA YET", unproven)
+  addGroup("Your farms", proven)
+  addGroup("Not enough data yet", unproven)
 
   local zi, mi, si = 0, 0, 0
   for _, r in ipairs(self.zoneRows) do r:Hide() end
@@ -365,12 +342,12 @@ function Screen:Render()
   end
   self.items = items
 
-  local note = "Measured from your own kills: coin looted, plus drops at "
-    .. (mode == "instant" and "vendor price" or "AH price after the cut (or vendor, if higher)")
-    .. ", over the time you spent fighting there. Skinning in the zone counts too."
+  local note = "From your own kills: looted coin plus drops at "
+    .. (mode == "instant" and "vendor price" or "their best price (gray and white gear at vendor price)")
+    .. ". The bar splits each zone into coin (gold), vendor items (gray) and AH items (blue)."
   if hidden > 0 then
-    note = hidden .. (hidden == 1 and " spot is" or " spots are") .. " hidden: the mobs are gray or too high for level "
-      .. level .. ". Turn on \"All levels\" to see " .. (hidden == 1 and "it" or "them") .. ".\n" .. note
+    note = hidden .. (hidden == 1 and " zone is" or " zones are") .. " hidden because the mobs don't suit level "
+      .. level .. ". Turn on All levels to see " .. (hidden == 1 and "it" or "them") .. ".\n" .. note
   end
   self.note:SetText(note)
   self:Layout(self.w, self.h, self.compact)
@@ -401,8 +378,7 @@ function Screen:Layout(w, h, compact)
   local y = 0
   self.hero:ClearAllPoints()
   self.hero:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
-  self.hero:SetWidth(inner)
-  y = y - self.hero:GetHeight() - 12
+  y = y - self.hero:Fit(inner) - 12
 
   for _, item in ipairs(self.items or {}) do
     local wdg = item.widget

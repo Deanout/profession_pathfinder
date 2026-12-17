@@ -223,7 +223,7 @@ end
 function Kit.Stat(parent, opts)
   local f = Kit.Card(parent)
   f:SetHeight(60)
-  f.label = Kit.Text(f, { size = "xs", weight = "semibold", color = C.textMuted, text = (opts.label or ""):upper() })
+  f.label = Kit.Text(f, { size = "sm", weight = "medium", color = C.textMuted, text = opts.label or "" })
   f.label:SetPoint("TOPLEFT", 12, -11)
   f.label:SetPoint("RIGHT", -12, 0)
   f.value = Kit.Text(f, { size = "xl", weight = "semibold" })
@@ -232,7 +232,7 @@ function Kit.Stat(parent, opts)
   f.hint:SetPoint("BOTTOMLEFT", f.value, "BOTTOMRIGHT", 6, 2)
   f.hint:SetPoint("RIGHT", f, "RIGHT", -12, 0)
   function f:SetLabel(text)
-    self.label:SetText(text:upper())
+    self.label:SetText(text)
   end
   function f:Set(value, hint, color)
     self.value:SetText(value or "—")
@@ -515,3 +515,76 @@ function Kit.EmptyState(parent)
   end
   return f
 end
+
+-- A summary card: a short label, a title, a line of detail, an optional value on the right and an
+-- optional action. tone "accent" is for the one recommendation on the Briefing; every other screen
+-- uses "neutral", so only one thing in the app shouts.
+--   c:Set({ label, title, body, value, valueColor, action = { label, onClick } })
+--   c:Fit(width) lays it out and returns its height.
+function Kit.Callout(parent, opts)
+  opts = opts or {}
+  local accent = opts.tone == "accent"
+  local f = Kit.Card(parent, {
+    color = accent and C.accentSoft or C.surface,
+    border = accent and T.hex("38bdf8", 0.35) or C.border,
+    radius = T.radius.xl,
+  })
+  f.accent = accent
+  f.label = Kit.Text(f, { size = "sm", weight = "medium", color = accent and C.accent or C.textMuted })
+  f.title = Kit.Text(f, { size = accent and "xxl" or "xl", weight = accent and "bold" or "semibold" })
+  f.body = Kit.Text(f, { size = "base", color = C.textMuted, wrap = true, justifyV = "TOP" })
+  f.value = Kit.Text(f, { size = "xl", weight = "semibold", justify = "RIGHT" })
+  f.action = Kit.Button(f, { variant = accent and "primary" or "secondary", height = accent and 34 or 30 })
+  function f:Set(o)
+    self.label:SetText(o.label or "")
+    self.title:SetText(o.title or "")
+    self.body:SetText(o.body or "")
+    self.value:SetText(o.value or "")
+    setTextColor(self.value, o.valueColor or C.text)
+    self.action:SetShown(o.action ~= nil)
+    if o.action then
+      self.action:SetText(o.action.label)
+      self.action:SetScript("OnClick", o.action.onClick)
+    end
+  end
+  function f:Fit(width)
+    local pad = accent and 20 or 16
+    self:SetWidth(width)
+    local right = pad
+    if self.action:IsShown() then right = right + self.action:GetWidth() + 16 end
+    local valueW = (self.value:GetText() or "") ~= "" and (self.value:GetStringWidth() + 16) or 0
+    local textW = math.max(120, width - pad - right - valueW)
+    local y = -pad
+    local function place(t, gap)
+      t:ClearAllPoints()
+      t:SetPoint("TOPLEFT", self, "TOPLEFT", pad, y)
+      t:SetWidth(textW)
+      local h = (t:GetText() or "") ~= "" and t:GetStringHeight() or 0
+      if h > 0 then y = y - h - gap end
+    end
+    place(self.label, 6)
+    place(self.title, 6)
+    place(self.body, 0)
+    local h = math.max(-y + pad, accent and 112 or 84)
+    self:SetHeight(h)
+    self.action:ClearAllPoints()
+    self.action:SetPoint("RIGHT", self, "RIGHT", -pad, 0)
+    self.value:ClearAllPoints()
+    if self.action:IsShown() then
+      self.value:SetPoint("RIGHT", self.action, "LEFT", -16, 0)
+    else
+      self.value:SetPoint("RIGHT", self, "RIGHT", -pad, 0)
+    end
+    return h
+  end
+  return f
+end
+
+-- A heading for a group of rows: sentence case, quiet.
+function Kit.SectionLabel(parent, text)
+  return Kit.Text(parent, { size = "sm", weight = "semibold", color = C.textMuted, text = text })
+end
+
+-- The empty state every screen shows when no AH addon is installed.
+Kit.NO_PRICE_SOURCE = { glyph = "⚠", title = "No price source",
+  body = "Install Auctionator or TradeSkillMaster, then scan the Auction House." }
