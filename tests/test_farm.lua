@@ -75,11 +75,45 @@ end)
 test("someone else's kills and corpses don't count", function()
   local before = zone(WESTFALL).kills
   local guid = Stub.MobGUID(117, 9999)
-  Stub.Kill(guid, "Riverpaw Gnoll", 0xa48) -- hostile NPC flags: not yours
-  eq(zone(WESTFALL).kills, before)
-  local loots = zone(WESTFALL).loots
-  Stub.LootCorpse(guid, { { LINEN, 5 } }, 500)
-  eq(zone(WESTFALL).loots, loots, "not your corpse")
+  Stub.Kill(guid, "Riverpaw Gnoll", { tapDenied = true })
+  eq(zone(WESTFALL).kills, before, "another player's tag")
+  Stub.units.target = nil
+end)
+
+test("a death is counted once however it's seen", function()
+  local before = zone(WESTFALL).kills
+  local guid = Stub.MobGUID(117, 8888)
+  Stub.Kill(guid, "Riverpaw Gnoll")
+  Stub.FireEvent("UNIT_FLAGS", "target")
+  Stub.units.mouseover = Stub.units.target
+  Stub.FireEvent("UPDATE_MOUSEOVER_UNIT")
+  Stub.LootCorpse(guid, {}, 0)
+  eq(zone(WESTFALL).kills, before + 1)
+  Stub.units.target, Stub.units.mouseover = nil, nil
+end)
+
+test("nameplate deaths and looted corpses count as kills you didn't target", function()
+  local before = zone(WESTFALL).kills
+  Stub.Kill(Stub.MobGUID(117, 7001), "Riverpaw Gnoll", { unit = "nameplate3" })
+  Stub.FireEvent("NAME_PLATE_UNIT_REMOVED", "nameplate3")
+  eq(zone(WESTFALL).kills, before + 1, "nameplate")
+  Stub.LootCorpse(Stub.MobGUID(117, 7002), { { LINEN, 1 } }, 50)
+  eq(zone(WESTFALL).kills, before + 2, "looted corpse")
+  eq(zone(WESTFALL).mobs[117].coin >= 50, true, "its coin counts")
+end)
+
+test("no addon file registers the combat log (blocked on this client)", function()
+  local toc = assert(io.open("ProfitPathfinder/ProfitPathfinder.toc"))
+  for line in toc:lines() do
+    local rel = line:match("^([%w_\\]+%.lua)")
+    if rel then
+      local f = assert(io.open("ProfitPathfinder/" .. (rel:gsub("\\", "/"))))
+      local src = f:read("*a")
+      f:close()
+      eq(src:find("COMBAT_LOG_EVENT", 1, true), nil, rel)
+    end
+  end
+  toc:close()
 end)
 
 test("chests, fishing and skinning aren't mob loot", function()

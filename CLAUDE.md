@@ -20,6 +20,10 @@ See `docs/PLAN.md`.
 - `## Interface: 16001`
 - `## AllowLoadGameType: camelot` — WoW Forever's game type. Other Forever addons use it
   (e.g. ForeverFishing).
+- The client runs on the modern (12.x-era) engine. **Never register `COMBAT_LOG_EVENT_UNFILTERED`**: it
+  raises "blocked from an action only available to the Blizzard UI", and `pcall` doesn't prevent it.
+  Kills are detected from unit deaths (target/mouseover/nameplate) and looted corpses instead. A test enforces this.
+  Unit values (GUIDs, health) may be "secret" in combat, so wrap unit reads in `pcall`.
 
 ## Code layout (load order is the .toc order)
 

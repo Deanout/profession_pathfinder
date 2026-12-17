@@ -72,7 +72,8 @@ character shows that milestone as "claimed". Its route cost then counts only tow
    - As built: zones ranked by gold/hour (click one for its mob types), "If sold" / "Instant" switch,
      "All levels" toggle. Proven = 15 min and 20 kills. Farming time = active time within 2 min of your
      last kill in that zone. Coin = change in your money while a corpse's loot window is open.
-     Only your own and your pet's killing blows count (solo farming); group kills are a known gap.
+     Kills: a mob seen dying as target/mouseover/nameplate without another player's tag, or a corpse
+     you loot, counted once each (the combat log is off limits to addons on this client).
 
 Settings live inside the screens where they matter, so there is no settings screen:
 - "Working Overtime" rank (0–5). It feeds the skill-up chance.
@@ -140,6 +141,6 @@ Settings live inside the screens where they matter, so there is no settings scre
 - Can claimed Legacy milestones be read through an API, or must we track them ourselves?
 - Gathering: confirm Classic skill requirements and per-node yields still hold in Forever, and whether
   Forever adds new nodes (unknown GatherMate2 node names are currently ignored).
-- Farm: does Forever's combat log report PARTY_KILL with the "mine" flag, and does
-  `GetLootSourceInfo` exist? Without it, loot is matched to your targeted/moused-over corpse or your last kill.
+- Farm: does `GetLootSourceInfo` exist? Without it, loot is matched to your targeted/moused-over corpse or
+  your last kill. Are unit GUIDs/death state readable in combat, or "secret"?
 - Bank counts: does `GetItemCount(id, true)` include the bank when you're away from it in this client?

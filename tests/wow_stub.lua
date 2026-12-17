@@ -282,18 +282,21 @@ Auctionator.API.v1.CreateShoppingList = function(_, name, terms) Stub.shoppingLi
 -- Combat log, money and mob loot ---------------------------------------------
 Stub.money = 0
 function GetMoney() return Stub.money end
-Stub.combatEvent = {}
-function CombatLogGetCurrentEventInfo() return unpack(Stub.combatEvent) end
+function UnitIsTapDenied(unit) return Stub.units[unit] and Stub.units[unit].tapDenied or false end
 function IsFishingLoot() return Stub.fishing or false end
 Stub.lootSource = nil -- guid returned by GetLootSourceInfo(1); nil = API missing info
 function GetLootSourceInfo() return Stub.lootSource end
 
 function Stub.MobGUID(npcID, spawn) return "Creature-0-1-2-3-" .. npcID .. "-" .. (spawn or 1) end
 
--- You (flags 0x511: mine, friendly, player) kill a mob.
-function Stub.Kill(guid, name, flags)
-  Stub.combatEvent = { 0, "PARTY_KILL", false, "Player-1", "Tester", flags or 0x511, 0, guid, name, 0xa48, 0 }
-  Stub.FireEvent("COMBAT_LOG_EVENT_UNFILTERED")
+-- A mob dies as your target. opts.tapDenied: someone else had the tag. opts.unit: which unit token.
+function Stub.Kill(guid, name, opts)
+  opts = opts or {}
+  local unit = opts.unit or "target"
+  local u = Stub.units[unit] or {}
+  Stub.units[unit] = u
+  u.guid, u.name, u.dead, u.tapDenied = guid, name, true, opts.tapDenied
+  Stub.FireEvent("UNIT_HEALTH", unit)
 end
 
 -- Loot a corpse: items { {itemID, qty} }, coin in copper. Fires LOOT_READY twice like the client.

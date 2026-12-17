@@ -8,6 +8,10 @@ local _, PP = ...
 --   }
 --   PP.db.farm.mobs[npcID] = { name, min, max }  -- levels seen on target/mouseover
 --   PP.db.farm.items[itemID] = { sell, quality, bind }  -- item info, cached for drops the client forgets
+-- Kills are detected without the combat log (addons may not register its event on
+-- this client: trying shows "blocked from an action only available to the Blizzard UI"). A kill is a
+-- mob you see die as your target, mouseover or nameplate without another player's tag, or a corpse
+-- you loot. Each corpse counts once.
 -- "Farming time" is active time (see Activity:Tick) within FARM_WINDOW of your last kill in that zone,
 -- so flights, town visits and AFK don't dilute gold per hour.
 local Farm = {}
@@ -65,7 +69,7 @@ end
 
 function Farm:RecordKill(guid, name, mapID)
   local npcID = Farm.NpcID(guid)
-  if not npcID or not mapID then return end
+  if not npcID or not mapID or recent[guid] then return end
   local zone = self:Zone(mapID)
   zone.kills = zone.kills + 1
   local mob = self:Mob(zone, npcID)
@@ -74,13 +78,11 @@ function Farm:RecordKill(guid, name, mapID)
   PP.db.farm.mobs[npcID] = info
   info.name = info.name or name
   lastKill = { at = GetTime(), mapID = mapID, npcID = npcID }
-  if not recent[guid] then
-    recent[guid] = npcID
-    recentOrder[#recentOrder + 1] = guid
-    if #recentOrder > RECENT_KILLS then
-      local old = table.remove(recentOrder, 1)
-      recent[old], looted[old] = nil, nil
-    end
+  recent[guid] = npcID
+  recentOrder[#recentOrder + 1] = guid
+  if #recentOrder > RECENT_KILLS then
+    local old = table.remove(recentOrder, 1)
+    recent[old], looted[old] = nil, nil
   end
   PP:Fire("FARM_KILL", mapID, npcID)
 end
@@ -115,18 +117,40 @@ function Farm:Tick(mapID, seconds)
   if UnitAffectingCombat and UnitAffectingCombat("player") then zone.combat = zone.combat + seconds end
 end
 
+-- Is this unit a dead mob that you (or your group) had the tag on? Returns its guid.
+local function yourCorpse(unit)
+  local ok, guid = pcall(function()
+    local g = UnitGUID(unit)
+    if not g or not Farm.NpcID(g) or not UnitIsDead(unit) then return nil end
+    if UnitPlayerControlled and UnitPlayerControlled(unit) then return nil end
+    if UnitIsTapDenied and UnitIsTapDenied(unit) then return nil end
+    return g
+  end)
+  return ok and guid or nil
+end
+
+-- Records a kill if `unit` is one of your corpses.
+function Farm:CheckDeath(unit)
+  local guid = yourCorpse(unit)
+  if guid then self:RecordKill(guid, UnitName(unit), PP.Activity:CurrentMap()) end
+end
+
 -- Which of your kills is this loot window from? Returns guid (or false when unknown), npcID.
 local function lootSource()
-  local guid = GetLootSourceInfo and GetLootSourceInfo(1)
+  local ok, guid = pcall(function() return GetLootSourceInfo and GetLootSourceInfo(1) end)
+  guid = ok and guid or nil
   if not guid then
     for _, unit in ipairs({ "mouseover", "target" }) do
-      local g = UnitGUID and UnitGUID(unit)
-      if g and recent[g] and UnitIsDead and UnitIsDead(unit) then guid = g break end
+      guid = yourCorpse(unit)
+      if guid then break end
     end
   end
   if guid then
+    -- You can only loot mobs you had the tag on, so a creature corpse is a kill even if its
+    -- death was missed (killed off-screen, by a DoT while untargeted...).
+    if not recent[guid] and Farm.NpcID(guid) then Farm:RecordKill(guid, nil, PP.Activity:CurrentMap()) end
     if recent[guid] then return guid, recent[guid] end
-    return nil -- a chest, a node, or someone else's kill
+    return nil -- a chest or a node
   end
   if lastKill and GetTime() - lastKill.at <= LOOT_FALLBACK then return false, lastKill.npcID end
 end
@@ -134,17 +158,21 @@ end
 ---------------------------------------------------------------------------
 -- Events
 ---------------------------------------------------------------------------
-PP:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED", function()
-  if not CombatLogGetCurrentEventInfo then return end
-  local _, sub, _, _, _, sourceFlags, _, destGUID, destName = CombatLogGetCurrentEventInfo()
-  -- PARTY_KILL from you or your pet (affiliation "mine" is flag bit 0x1).
-  if sub == "PARTY_KILL" and sourceFlags and sourceFlags % 2 == 1 then
-    Farm:RecordKill(destGUID, destName, PP.Activity:CurrentMap())
-  end
+PP:RegisterEvent("PLAYER_TARGET_CHANGED", function()
+  Farm:SeeUnit("target")
+  Farm:CheckDeath("target")
 end)
-
-PP:RegisterEvent("PLAYER_TARGET_CHANGED", function() Farm:SeeUnit("target") end)
-PP:RegisterEvent("UPDATE_MOUSEOVER_UNIT", function() Farm:SeeUnit("mouseover") end)
+PP:RegisterEvent("UPDATE_MOUSEOVER_UNIT", function()
+  Farm:SeeUnit("mouseover")
+  Farm:CheckDeath("mouseover")
+end)
+local function onUnitChange(unit)
+  if unit == "target" or unit == "mouseover" then Farm:CheckDeath(unit) end
+end
+PP:RegisterEvent("UNIT_HEALTH", onUnitChange)
+PP:RegisterEvent("UNIT_FLAGS", onUnitChange)
+-- A nameplate disappears when its mob dies: catches kills you weren't targeting.
+PP:RegisterEvent("NAME_PLATE_UNIT_REMOVED", function(unit) Farm:CheckDeath(unit) end)
 
 PP:RegisterEvent("LOOT_READY", function()
   if looting then return end -- LOOT_READY can fire twice per window
